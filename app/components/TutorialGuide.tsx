@@ -1,17 +1,61 @@
-// app/components/TutorialGuide.tsx
 'use client';
 
 import { useState } from 'react';
-import { ArrowRight, BookOpen, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 
-export type CapabilityModule = { id:string; title:string; badge?:'NEW'; summary:string; steps:string[]; proTips:string[]; tryLabel:string; tryHref:string };
-export const CAPABILITY_MODULES:CapabilityModule[]=[
- {id:'heartbeat-listing',title:'60-Second Listing & Buyer Hook Generator',badge:'NEW',summary:'Create listing copy, social scripts and open-home invitations from verified property details.',steps:['Open Heartbeat Sale Engine.','Enter address, size, CV and verified features.','Generate and review the channel drafts.','Edit claims against source evidence.'],proTips:['Use factual details only.','Confirm advertising rules and image permissions.'],tryLabel:'Try It Live',tryHref:'/?workspace=heartbeat-sale-engine&tool=listing'},
- {id:'heartbeat-readiness',title:'Pre-Sale Readiness & Friction Checklist',badge:'NEW',summary:'Track six core pre-sale preparation items.',steps:['Open readiness checklist.','Complete items only after evidence is available.','Use the score as a workflow indicator.','Assign follow-up owners.'],proTips:['Keep certificates together.','Readiness does not guarantee sale timing.'],tryLabel:'Try It Live',tryHref:'/?workspace=heartbeat-sale-engine&tool=readiness'},
- {id:'heartbeat-pricing',title:'Pricing & Sale-Method Simulator',badge:'NEW',summary:'Compare sale methods, modeled days and net proceeds.',steps:['Select a sale method.','Set fee assumptions.','Compare guide value and net proceeds.','Validate against comparable evidence.'],proTips:['CV is not market value.','Do not fabricate buyer competition.'],tryLabel:'Try It Live',tryHref:'/?workspace=heartbeat-sale-engine&tool=pricing'},
- {id:'heartbeat-objections',title:'Buyer Objection & Negotiation Assistant',badge:'NEW',summary:'Draft fact-based response, concessions and counter-offer language.',steps:['Enter the buyer concern.','Review suggested wording.','Confirm evidence and vendor authority.','Have counsel review transaction changes.'],proTips:['Preserve due-diligence rights.','Do not promise unconditional acceptance.'],tryLabel:'Try It Live',tryHref:'/?workspace=heartbeat-sale-engine&tool=objections'},
- {id:'staging-concept',title:'AI Interior Staging & Facade Concept Generator',badge:'NEW',summary:'Create a staged image prompt and before/after concept brief.',steps:['Choose property type and design style.','Enter only verified site facts.','Generate and review the concept brief.','Adapt it for a licensed image-generation workflow.'],proTips:['Name materials, lighting and viewpoints.','Concept images are illustrative, not as-built representations.'],tryLabel:'Try It Live',tryHref:'/?workspace=ai-staging-dev-studio&tool=staging'},
- {id:'qs-renovation',title:'NZ QS Renovation & Subdivision Estimator',badge:'NEW',summary:'Estimate build cost, contingency, uplift and net equity scenarios.',steps:['Set floor area and renovation tier.','Toggle minor-dwelling allowance.','Review budget and equity outputs.','Obtain QS and valuation advice.'],proTips:['Confirm GST, consents, services and professional fees.','Uplift is not a valuation or guaranteed return.'],tryLabel:'Try It Live',tryHref:'/?workspace=ai-staging-dev-studio&tool=qs-estimator'},
- {id:'subdivision-feasibility',title:'Council Resource Consent & Feasibility Architect',badge:'NEW',summary:'Turn site dimensions into an architect/planner instruction brief.',steps:['Enter location, site area and frontage.','Run feasibility prompt.','Check operative plan controls.','Commission planner advice and council pre-application review.'],proTips:['Use the legal address and title.','AI guidance does not verify consent status.'],tryLabel:'Try It Live',tryHref:'/?workspace=ai-staging-dev-studio&tool=subdivision'}
+export type CapabilityModule = {
+  id: string;
+  title: string;
+  badge?: 'NEW';
+  summary: string;
+  steps: string[];
+  proTips: string[];
+  tryLabel: string;
+  tryHref: string;
+};
+
+// Tutorial anchors intentionally match the sections in SovereignDealCloser.
+export const CAPABILITY_MODULES: CapabilityModule[] = [
+  {
+    id: 'deal-intake', title: 'Build a reliable deal record', badge: 'NEW',
+    summary: 'Start with traceable inputs for the property, income, costs and proposed financing.',
+    steps: ['Enter the deal name, location and property type.', 'Use current source documents for price, rent, occupancy and expenses.', 'Set debt, interest and a market-yield assumption; keep the source and date with your working papers.'],
+    proTips: ['Keep asking prices separate from executed transactions.', 'Check whether rent and outgoings are gross or net, and record lease incentives and expiries.'],
+    tryLabel: 'Open deal intake', tryHref: '#deal-intake',
+  },
+  {
+    id: 'underwriting', title: 'Read the underwriting snapshot', badge: 'NEW',
+    summary: 'Understand the transparent NOI, yield, leverage and interest-only coverage calculations.',
+    steps: ['Review effective rent after the occupancy assumption.', 'Compare NOI and net yield with the deal evidence.', 'Treat LVR and DSCR thresholds as prompts for investigation—not lender approval.'],
+    proTips: ['The DSCR shown is a simplified interest-only calculation, not a full amortising debt schedule.', 'Model transaction costs, tax, capex, lease incentives and downside cases separately.'],
+    tryLabel: 'Review underwriting', tryHref: '#underwriting',
+  },
+  {
+    id: 'market-intelligence', title: 'Use NZ market intelligence responsibly', badge: 'NEW',
+    summary: 'Apply local evidence and professional checks instead of treating an illustrative yield scenario as live market data.',
+    steps: ['Set a yield assumption supported by relevant, dated comparable evidence.', 'Review the indicative capitalisation range as a sensitivity only.', 'Verify zoning, overlays, permitted use and consent history with the relevant council and advisers.'],
+    proTips: ['The dashboard has no live listings, valuation database or council feed.', 'Record evidence source, date, location and property differences before relying on a comparable.'],
+    tryLabel: 'Review market assumptions', tryHref: '#market-intelligence',
+  },
+  {
+    id: 'closing-plan', title: 'Turn analysis into a close-readiness plan', badge: 'NEW',
+    summary: 'Track key diligence workstreams and agree human-approved next steps before proceeding.',
+    steps: ['Expand each checklist item to see a suggested follow-up.', 'Mark workstreams for tracking; a check mark does not certify completion.', 'Export the JSON brief and have your legal, finance, tax, valuation and technical teams review it.'],
+    proTips: ['Adapt diligence to the asset, transaction, lender and contractual conditions.', 'This tool does not negotiate, contact counterparties, make offers or execute transactions.'],
+    tryLabel: 'Open close-readiness plan', tryHref: '#closing-plan',
+  },
 ];
-export default function TutorialGuide(){const [openId,setOpenId]=useState<string|null>(CAPABILITY_MODULES[0]?.id??null);return <section className="rounded-2xl border border-emerald-400/25 bg-slate-900/50 p-4 backdrop-blur-2xl"><div className="mb-4 flex items-center gap-2"><BookOpen size={15} className="text-emerald-300"/><div><div className="text-[8px] uppercase tracking-[.2em] text-emerald-400">Capability modules</div><h2 className="text-sm font-semibold">Step-by-step guides</h2></div></div><div className="space-y-2">{CAPABILITY_MODULES.map(module=><article key={module.id} className="rounded-xl border border-slate-800 bg-slate-950/60 p-3"><button onClick={()=>setOpenId(openId===module.id?null:module.id)} className="flex w-full items-center gap-2 text-left"><Sparkles size={12} className="text-cyan-300"/><span className="flex-1 text-[9px] font-medium">{module.title}</span>{module.badge&&<span className="rounded bg-emerald-400/10 px-1.5 py-0.5 text-[7px] text-emerald-300">{module.badge}</span>}<ArrowRight size={11} className="text-slate-500"/></button>{openId===module.id&&<div className="mt-3 border-t border-slate-800 pt-3"><p className="text-[8px] text-slate-400">{module.summary}</p><ol className="mt-2 list-decimal pl-4 text-[8px] text-slate-300">{module.steps.map(step=><li key={step}>{step}</li>)}</ol><div className="mt-2 text-[7px] uppercase text-amber-300">Pro tips</div><ul className="list-disc pl-4 text-[8px] text-slate-400">{module.proTips.map(tip=><li key={tip}>{tip}</li>)}</ul><a href={module.tryHref} className="mt-3 inline-flex items-center gap-1 rounded border border-emerald-400/20 px-2.5 py-1.5 text-[8px] text-emerald-300">{module.tryLabel}<ArrowRight size={10}/></a></div>}</article>)}</div></section>}
+
+export default function TutorialGuide() {
+  const [openId, setOpenId] = useState<string | null>(CAPABILITY_MODULES[0]?.id ?? null);
+  return <section id="masterclass" className="scroll-mt-6 rounded-2xl border border-emerald-400/20 bg-slate-900/70 p-5 sm:p-6">
+    <div className="mb-5 flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300"><BookOpen size={19} /></div><div><div className="flex items-center gap-2 text-[10px] uppercase tracking-[.18em] text-emerald-300"><Sparkles size={13} /> Masterclass · synced to the Deal Closer</div><h2 className="mt-1 text-xl font-semibold text-white">A practical guide to the NZ deal workflow</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-slate-400">Follow each section in order. The tutorial explains the matching controls and calculations in the engine above; it does not replace professional advice or due diligence.</p></div></div>
+    <div className="space-y-2">{CAPABILITY_MODULES.map((module, index) => {
+      const open = openId === module.id;
+      return <article key={module.id} className="overflow-hidden rounded-xl border border-white/10 bg-slate-950/50">
+        <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? null : module.id)} className="flex w-full items-center gap-3 p-4 text-left hover:bg-white/[.025]"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-emerald-400/25 text-xs text-emerald-300">{index + 1}</span><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2 font-medium text-white">{module.title}{module.badge && <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[9px] uppercase tracking-wider text-emerald-300">{module.badge}</span>}</span><span className="mt-1 block text-xs leading-5 text-slate-400">{module.summary}</span></span>{open ? <ChevronUp size={17} className="shrink-0 text-slate-400" /> : <ChevronDown size={17} className="shrink-0 text-slate-400" />}</button>
+        {open && <div className="border-t border-white/5 px-4 pb-4 pl-14"><div className="grid gap-4 pt-4 md:grid-cols-2"><div><h3 className="mb-2 text-[10px] uppercase tracking-[.15em] text-slate-500">Walkthrough</h3><ol className="space-y-2">{module.steps.map((step) => <li key={step} className="flex gap-2 text-xs leading-5 text-slate-300"><CheckCircle2 size={14} className="mt-0.5 shrink-0 text-emerald-400" />{step}</li>)}</ol></div><div><h3 className="mb-2 text-[10px] uppercase tracking-[.15em] text-slate-500">Masterclass notes</h3><ul className="space-y-2">{module.proTips.map((tip) => <li key={tip} className="flex gap-2 text-xs leading-5 text-slate-400"><Sparkles size={13} className="mt-0.5 shrink-0 text-amber-300" />{tip}</li>)}</ul></div></div><a href={module.tryHref} className="mt-4 inline-flex items-center gap-2 rounded-lg border border-emerald-300/20 bg-emerald-400/5 px-3 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-400/10">{module.tryLabel}<ArrowRight size={14} /></a></div>}
+      </article>;
+    })}</div>
+  </section>;
+}
