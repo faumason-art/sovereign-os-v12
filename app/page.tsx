@@ -4,11 +4,13 @@ import { useState } from 'react';
 import SovereignDealCloser from './components/SovereignDealCloser';
 import TaxDebtArchitect from './components/TaxDebtArchitect';
 import TutorialGuide from './components/TutorialGuide';
+import VoiceDealConcierge from './components/VoiceDealConcierge';
 
-type Workspace = 'deal-closer' | 'tax-debt-architect' | 'masterclass';
+type Workspace = 'deal-closer' | 'tax-debt-architect' | 'voice-ai-concierge' | 'masterclass';
 const tabs: { id: Workspace; label: string }[] = [
   { id: 'deal-closer', label: 'Deal Closer' },
   { id: 'tax-debt-architect', label: 'Tax & Debt Architect' },
+  { id: 'voice-ai-concierge', label: 'Voice AI Concierge' },
   { id: 'masterclass', label: 'Masterclass Tutorial' },
 ];
 
@@ -27,7 +29,8 @@ export default function Home() {
         <div role="tabpanel" aria-label={tabs.find((tab) => tab.id === workspace)?.label}>
           {workspace === 'deal-closer' && <SovereignDealCloser />}
           {workspace === 'tax-debt-architect' && <TaxDebtArchitect />}
-          {workspace === 'masterclass' && <TutorialGuide onLaunchTaxDebt={() => setWorkspace('tax-debt-architect')} />}
+          {workspace === 'voice-ai-concierge' && <VoiceDealConcierge />}
+          {workspace === 'masterclass' && <TutorialGuide onLaunchTaxDebt={() => setWorkspace('tax-debt-architect')} onLaunchVoiceConcierge={() => setWorkspace('voice-ai-concierge')} />}
         </div>
         <footer className="border-t border-white/10 pt-5 text-center text-xs text-slate-500">Sovereign OS · Deal analysis and learning tools for New Zealand property workflows</footer>
       </div>
