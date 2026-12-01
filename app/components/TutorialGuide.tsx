@@ -12,9 +12,10 @@ export type CapabilityModule = {
   proTips: string[];
   tryLabel: string;
   tryHref: string;
+  action?: 'tax-debt-architect';
 };
 
-// Tutorial anchors intentionally match the sections in SovereignDealCloser.
+// Tutorial anchors intentionally match their corresponding workspace sections.
 export const CAPABILITY_MODULES: CapabilityModule[] = [
   {
     id: 'deal-intake', title: 'Build a reliable deal record', badge: 'NEW',
@@ -44,17 +45,35 @@ export const CAPABILITY_MODULES: CapabilityModule[] = [
     proTips: ['Adapt diligence to the asset, transaction, lender and contractual conditions.', 'This tool does not negotiate, contact counterparties, make offers or execute transactions.'],
     tryLabel: 'Open close-readiness plan', tryHref: '#closing-plan',
   },
+  {
+    id: 'tax-debt-architect', title: 'Tax & Debt Architect: maximise after-tax yield', badge: 'NEW',
+    summary: 'In plain English, compare how an estimated chattels depreciation deduction may reduce taxable income and how a diversified mix of floating, fixed and mezzanine finance may shape cashflow. Outputs are scenarios—not guaranteed tax savings, financing offers or investment advice.',
+    steps: [
+      'Set the purchase-price and commercial fit-out / chattels sliders, select the marginal tax rate and choose an ownership entity. Review the non-cash depreciation shield, indicative tax saved and after-tax net yield; have a New Zealand chartered accountant verify asset allocation, tax rate and treatment.',
+      'Set senior bank debt and use the floating OCR-linked, 2-year fixed swap and 5-year fixed swap mix sliders to compare tranche allocations. Add a mezzanine / wholesale investor debt-note amount and interest assumption if relevant.',
+      'Review the blended cost of debt, monthly cashflow surplus and the simplified break-even interest-rate ceiling at which interest-only DSCR approaches 1.25x. Stress-test alternative assumptions and confirm lender terms, amortisation and hedging costs.',
+      'Select “Generate NZ Tax & Structuring Brief” to create a preliminary adviser checklist covering Compulsory Zero-Rating (CZR) on land transactions, interest deductibility, investor RWT / AIL and SPV governance. Take it to an NZ tax lawyer and chartered accountant for review.',
+    ],
+    proTips: [
+      'Keep a defensible chattels valuation and asset schedule; a percentage of purchase price is only a starting assumption, not a tax depreciation determination.',
+      'CZR eligibility depends on the transaction parties and intended use: confirm GST registration, taxable activity, purchaser representations and agreement/settlement evidence with an NZ GST specialist.',
+      'Check current interest limitation/deductibility rules, tracing and evidence, and whether RWT or approved issuer levy (AIL) applies to each investor or debt instrument.',
+      'Document SPV authority, investor rights, conflicts, approvals, records and director / trustee / partner duties. Each entity type can have distinct tax consequences.',
+      'All calculators are illustrative models requiring NZ chartered accountant verification. The AI output is preliminary structuring guidance, not formal tax or legal advice.',
+    ],
+    tryLabel: 'Try Tax & Debt Architect Live', tryHref: '#tax-debt-architect', action: 'tax-debt-architect',
+  },
 ];
 
-export default function TutorialGuide() {
+export default function TutorialGuide({ onLaunchTaxDebt }: { onLaunchTaxDebt?: () => void }) {
   const [openId, setOpenId] = useState<string | null>(CAPABILITY_MODULES[0]?.id ?? null);
   return <section id="masterclass" className="scroll-mt-6 rounded-2xl border border-emerald-400/20 bg-slate-900/70 p-5 sm:p-6">
-    <div className="mb-5 flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300"><BookOpen size={19} /></div><div><div className="flex items-center gap-2 text-[10px] uppercase tracking-[.18em] text-emerald-300"><Sparkles size={13} /> Masterclass · synced to the Deal Closer</div><h2 className="mt-1 text-xl font-semibold text-white">A practical guide to the NZ deal workflow</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-slate-400">Follow each section in order. The tutorial explains the matching controls and calculations in the engine above; it does not replace professional advice or due diligence.</p></div></div>
+    <div className="mb-5 flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300"><BookOpen size={19} /></div><div><div className="flex items-center gap-2 text-[10px] uppercase tracking-[.18em] text-emerald-300"><Sparkles size={13} /> Masterclass · synced workspaces</div><h2 className="mt-1 text-xl font-semibold text-white">A practical guide to the NZ deal workflow</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-slate-400">Follow each section in order. Tutorials correspond to the live workspace controls; all outputs still require independent source checks and professional review.</p></div></div>
     <div className="space-y-2">{CAPABILITY_MODULES.map((module, index) => {
       const open = openId === module.id;
       return <article key={module.id} className="overflow-hidden rounded-xl border border-white/10 bg-slate-950/50">
         <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? null : module.id)} className="flex w-full items-center gap-3 p-4 text-left hover:bg-white/[.025]"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-emerald-400/25 text-xs text-emerald-300">{index + 1}</span><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2 font-medium text-white">{module.title}{module.badge && <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[9px] uppercase tracking-wider text-emerald-300">{module.badge}</span>}</span><span className="mt-1 block text-xs leading-5 text-slate-400">{module.summary}</span></span>{open ? <ChevronUp size={17} className="shrink-0 text-slate-400" /> : <ChevronDown size={17} className="shrink-0 text-slate-400" />}</button>
-        {open && <div className="border-t border-white/5 px-4 pb-4 pl-14"><div className="grid gap-4 pt-4 md:grid-cols-2"><div><h3 className="mb-2 text-[10px] uppercase tracking-[.15em] text-slate-500">Walkthrough</h3><ol className="space-y-2">{module.steps.map((step) => <li key={step} className="flex gap-2 text-xs leading-5 text-slate-300"><CheckCircle2 size={14} className="mt-0.5 shrink-0 text-emerald-400" />{step}</li>)}</ol></div><div><h3 className="mb-2 text-[10px] uppercase tracking-[.15em] text-slate-500">Masterclass notes</h3><ul className="space-y-2">{module.proTips.map((tip) => <li key={tip} className="flex gap-2 text-xs leading-5 text-slate-400"><Sparkles size={13} className="mt-0.5 shrink-0 text-amber-300" />{tip}</li>)}</ul></div></div><a href={module.tryHref} className="mt-4 inline-flex items-center gap-2 rounded-lg border border-emerald-300/20 bg-emerald-400/5 px-3 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-400/10">{module.tryLabel}<ArrowRight size={14} /></a></div>}
+        {open && <div className="border-t border-white/5 px-4 pb-4 pl-14"><div className="grid gap-4 pt-4 md:grid-cols-2"><div><h3 className="mb-2 text-[10px] uppercase tracking-[.15em] text-slate-500">Walkthrough</h3><ol className="space-y-2">{module.steps.map((step, stepIndex) => <li key={step} className="flex gap-2 text-xs leading-5 text-slate-300"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-400/10 text-[10px] font-semibold text-emerald-300">{stepIndex + 1}</span>{step}</li>)}</ol></div><div><h3 className="mb-2 text-[10px] uppercase tracking-[.15em] text-slate-500">Masterclass notes</h3><ul className="space-y-2">{module.proTips.map((tip) => <li key={tip} className="flex gap-2 text-xs leading-5 text-slate-400"><Sparkles size={13} className="mt-0.5 shrink-0 text-amber-300" />{tip}</li>)}</ul></div></div>{module.action === 'tax-debt-architect' ? <button type="button" onClick={onLaunchTaxDebt} className="mt-4 inline-flex items-center gap-2 rounded-lg border border-emerald-300/20 bg-emerald-400/5 px-3 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-400/10">{module.tryLabel}<ArrowRight size={14} /></button> : <a href={module.tryHref} className="mt-4 inline-flex items-center gap-2 rounded-lg border border-emerald-300/20 bg-emerald-400/5 px-3 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-400/10">{module.tryLabel}<ArrowRight size={14} /></a>}</div>}
       </article>;
     })}</div>
   </section>;
