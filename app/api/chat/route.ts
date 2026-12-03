@@ -3,35 +3,22 @@ import { NextRequest, NextResponse } from 'next/server';
 export const runtime = 'edge';
 
 const GITHUB_MODEL_API_VERSION = '2022-11-28';
-const FRANKFURTER_BASE_URL = 'https://frankfurter.app';
+const FRANKFURTER_BASE_URL = 'https://frankfurter.dev';
 const POLLINATIONS_CHAT_URL = 'https://gen.pollinations.ai/v1/chat/completions';
-const PROVIDERS: Array<{
-  name: string;
-  url: string;
-  headers: Record<string, string>;
-  models: Record<string, string>;
-}> = [
+const PROVIDERS = [
   {
     name: 'GitHub Models',
     url: 'https://models.github.ai/inference/chat/completions',
     headers: { 'X-GitHub-Api-Version': GITHUB_MODEL_API_VERSION },
-    models: {
-      'openai/gpt-4o': 'openai/gpt-4o',
-      'deepseek/DeepSeek-R1': 'deepseek/DeepSeek-R1',
-      'openai/gpt-4o-mini': 'openai/gpt-4o-mini',
-    },
+    models: { 'openai/gpt-4o': 'openai/gpt-4o', 'deepseek/DeepSeek-R1': 'deepseek/DeepSeek-R1', 'openai/gpt-4o-mini': 'openai/gpt-4o-mini' },
   },
   {
     name: 'Azure AI Inference',
     url: 'https://models.inference.ai.azure.com/chat/completions',
     headers: {},
-    models: {
-      'openai/gpt-4o': 'gpt-4o',
-      'deepseek/DeepSeek-R1': 'DeepSeek-R1',
-      'openai/gpt-4o-mini': 'gpt-4o-mini',
-    },
+    models: { 'openai/gpt-4o': 'gpt-4o', 'deepseek/DeepSeek-R1': 'DeepSeek-R1', 'openai/gpt-4o-mini': 'gpt-4o-mini' },
   },
-];
+] as const;
 const GEMINI_MODEL = 'gemini-2.5-flash';
 const MAX_MESSAGE_LENGTH = 20_000;
 const MAX_CONTEXT_LENGTH = 12_000;
@@ -46,7 +33,7 @@ type OpenAIResponse = { choices?: Array<{ message?: { content?: unknown } }> };
 type GeminiResponse = { candidates?: Array<{ content?: { parts?: Array<{ text?: unknown; thought?: boolean }> } }> };
 type LiveFx = { date: string; rates: { USD: number; AUD: number }; source: 'Frankfurter' | 'fallback'; note?: string };
 type ProviderError = Error & { status?: number; statusText?: string };
-type ProviderFailure = { provider: string; model: string; status: number; statusText: string; reason: string; networkFailure: boolean };
+type ProviderFailure = { provider: string; model: string; status: number; statusText: string; reason: string };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -101,8 +88,8 @@ async function getLiveFx(): Promise<LiveFx> {
     if (typeof usd !== 'number' || typeof aud !== 'number') throw new Error('Frankfurter response omitted required rates');
     return { date: data.date || today, rates: { USD: usd, AUD: aud }, source: 'Frankfurter' };
   } catch (error) {
-    // FX is informational only: any timeout, fetch, or parse failure safely uses labelled estimates.
-    console.warn('Live FX lookup unavailable; continuing with labelled fallback values:', error);
+    // FX is informational and must never prevent a model response.
+    console.warn('Frankfurter FX lookup unavailable; continuing with labelled fallback values:', error);
     return { date: today, rates: FALLBACK_RATES, source: 'fallback', note: 'Indicative fallback values only; live FX lookup timed out or failed.' };
   }
 }
@@ -133,7 +120,7 @@ function statusReason(status: number, statusText: string, detail: string, provid
     return `${status} ${standard} — check GITHUB_TOKEN models:read permission and model access.`;
   }
   if ((status === 401 || status === 403) && provider === 'Google Gemini') return `${status} ${standard} — check GEMINI_API_KEY and model access.`;
-  if ((status === 401 || status === 403) && provider === 'Pollinations') return `${status} ${standard} — configure POLLINATIONS_API_KEY for the final fallback.`;
+  if ((status === 401 || status === 403) && provider === 'Pollinations') return `${status} ${standard} — check POLLINATIONS_API_KEY and model access.`;
   return `${status} ${standard}${detail ? ` — ${detail}` : ''}`;
 }
 
@@ -204,14 +191,9 @@ async function geminiReply(key: string, messages: ChatMessage[], system: string)
 
 function recordFailure(failures: ProviderFailure[], provider: string, model: string, error: unknown) {
   const failure = error as ProviderError;
-  const message = failure?.message || 'Network or provider error';
-  const networkFailure = failure?.name === 'TypeError'
-    || failure?.name === 'TimeoutError'
-    || failure?.name === 'AbortError'
-    || /fetch failed|failed to fetch|network error|network request|econn|enotfound|eai_again|socket|connection reset|timed? out/i.test(message);
   const status = failure?.status ?? (failure?.name === 'TimeoutError' || failure?.name === 'AbortError' ? 504 : 502);
   const statusText = failure?.statusText || (status === 504 ? 'Gateway Timeout' : status === 502 ? 'Bad Gateway' : 'Upstream Error');
-  failures.push({ provider, model, status, statusText, reason: message, networkFailure });
+  failures.push({ provider, model, status, statusText, reason: failure?.message || 'Network or provider error' });
   console.error(`${provider} ${model} failed:`, error);
 }
 
@@ -223,7 +205,7 @@ async function callRoutedModel(
       const model = provider.models[requestedModel];
       if (!model) continue;
       try {
-        const answer = await callOpenAICompatible(provider.url, provider.headers, token, model, messages, system);
+        const answer = await callOpenAICompatible(provider.url, { ...provider.headers }, token, model, messages, system);
         return { answer, provider: provider.name, model };
       } catch (error) {
         recordFailure(failures, provider.name, model, error);
@@ -233,7 +215,7 @@ async function callRoutedModel(
   throw new Error(`All configured routes failed for ${modelOptions.join(', ')}`);
 }
 
-async function geminiFallback(key: string, messages: ChatMessage[], system: string, failures: ProviderFailure[]): Promise<string> {
+async function callGemini(key: string, messages: ChatMessage[], system: string, failures: ProviderFailure[]): Promise<string> {
   try {
     return await geminiReply(key, messages, system);
   } catch (error) {
@@ -242,10 +224,9 @@ async function geminiFallback(key: string, messages: ChatMessage[], system: stri
   }
 }
 
-async function pollinationsFallback(messages: ChatMessage[], system: string, failures: ProviderFailure[]): Promise<string> {
+async function callPollinations(messages: ChatMessage[], system: string, failures: ProviderFailure[]): Promise<string> {
   try {
-    // Pollinations currently expects an API key for most chat-completion requests. Try the
-    // optional server-side key when present; never forward GitHub or Gemini credentials.
+    // Never forward GitHub or Gemini credentials to another provider.
     return await callOpenAICompatible(
       POLLINATIONS_CHAT_URL,
       {},
@@ -284,17 +265,13 @@ export async function POST(request: NextRequest) {
     if (explicitlyAsksOwnership(latestMessage)) return jsonReply(OWNER_RESPONSE);
 
     const context = typeof body.context === 'string' ? body.context.trim().slice(0, MAX_CONTEXT_LENGTH) : '';
-    // FX failures are contained inside getLiveFx and always yield fallback rates.
     const fx = await getLiveFx();
     const council = needsDeepReasoning(latestMessage);
     const system = buildSystemInstruction(context, fx);
     const githubToken = process.env.GITHUB_TOKEN?.trim();
     const geminiKey = process.env.GEMINI_API_KEY?.trim();
-    if (!githubToken && !geminiKey && !process.env.POLLINATIONS_API_KEY?.trim()) {
-      return jsonReply('Neural Core is not configured. Add GITHUB_TOKEN, GEMINI_API_KEY, or POLLINATIONS_API_KEY for model access.', 503);
-    }
-
     const failures: ProviderFailure[] = [];
+
     if (githubToken && council) {
       try {
         const stage1 = await callRoutedModel(
@@ -328,7 +305,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Casual messages skip council stages. A council failure also gets one normal routed attempt.
+    // Casual messages skip the council; on council failure, try a normal pass first.
     if (githubToken) {
       try {
         const fallback = await callRoutedModel(githubToken, ['openai/gpt-4o', 'openai/gpt-4o-mini'], messages, system, failures);
@@ -346,7 +323,7 @@ export async function POST(request: NextRequest) {
 
     if (geminiKey) {
       try {
-        const reply = cleanOrdinaryReply(await geminiFallback(geminiKey, messages, system, failures));
+        const reply = cleanOrdinaryReply(await callGemini(geminiKey, messages, system, failures));
         if (reply) return jsonReply(reply, 200, { 'X-Neural-Mode': 'gemini-fallback', 'X-Neural-Provider': 'Google Gemini', 'X-Neural-Model': GEMINI_MODEL });
         recordFailure(failures, 'Google Gemini', GEMINI_MODEL, new Error('Provider returned an empty reply'));
       } catch (error) {
@@ -354,16 +331,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Use Pollinations only after a genuine upstream network/transport failure, not for
-    // ordinary authorization, quota, or model errors. Its API key is optional at runtime,
-    // but Pollinations may reject requests without POLLINATIONS_API_KEY.
-    if (failures.some((failure) => failure.networkFailure)) {
-      try {
-        const reply = cleanOrdinaryReply(await pollinationsFallback(messages, system, failures));
-        if (reply) return jsonReply(reply, 200, { 'X-Neural-Mode': 'pollinations-network-fallback', 'X-Neural-Provider': 'Pollinations', 'X-Neural-Model': 'openai' });
-      } catch (error) {
-        console.warn('Pollinations network fallback failed:', error);
-      }
+    // Final provider attempt after any upstream failure (HTTP, network, or empty response).
+    try {
+      const reply = cleanOrdinaryReply(await callPollinations(messages, system, failures));
+      if (reply) return jsonReply(reply, 200, {
+        'X-Neural-Mode': 'pollinations-fallback', 'X-Neural-Provider': 'Pollinations', 'X-Neural-Model': 'openai',
+      });
+      recordFailure(failures, 'Pollinations', 'openai', new Error('Provider returned an empty reply'));
+    } catch (error) {
+      console.warn('Pollinations fallback failed:', error);
     }
 
     if (!failures.length) return jsonReply('Neural Core is temporarily unavailable across model providers.', 503);
