@@ -1375,7 +1375,7 @@ export default function WorkspacePanel({ mode, onAsk }: Props) {
                               onClick={() =>
                                 setChecked((prev) => ({ ...prev, [item]: !prev[item] }))
                               }
-Use code with caution.
+
 className={flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-medium transition ${ active ? 'border-emerald-300 bg-emerald-50/70 text-emerald-900 shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50' }}
 {item}
 {active ? 'VERIFIED' : 'CHECK'}
