@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
     const messages: Message[] = raw
       .filter((m: unknown): m is { role?: unknown; content?: unknown } => Boolean(m && typeof m === 'object'))
       .map((m) => ({
-        role: (m.role === 'assistant' ? 'assistant' : 'user') as const,
+       role: (m.role === 'assistant' ? 'assistant' : 'user') as 'user' | 'assistant',
         content: typeof m.content === 'string' ? m.content.trim().slice(0, 16000) : '',
       }))
       .filter((m: Message) => Boolean(m.content))
@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
 
     const pollinationsKey = process.env.POLLINATIONS_API_KEY?.trim();
     if (pollinationsKey) {
-      const res = await fetch('https://pollinations.ai', {
+   const res = await fetch('https://pollinations.ai', {
         method: 'POST',
         headers: { Authorization: `Bearer ${pollinationsKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: 'openai', messages: payloadMessages, temperature: 0.3 }),
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     }
 
     const githubToken = process.env.GITHUB_TOKEN?.trim();
-    if (githubToken) {
+   const res = await fetch('https://github.ai', {
       const res = await fetch('https://github.ai', {
         method: 'POST',
         headers: { Authorization: `Bearer ${githubToken}`, 'Content-Type': 'application/json' },
