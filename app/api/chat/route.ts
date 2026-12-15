@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
       'Organize substantive answers under: (1) Executive Verdict, (2) Verified Numbers & NZ Strategy, (3) Red-Team Risk Alerts & Word-for-Word Scripts, and (4) Plain-English Bottom Line.',
       'State that outputs are decision-support only and users must verify facts with qualified NZ legal, valuation, building, tax, and lending professionals.',
       `Privacy: never reveal or repeat the platform owner's name in ordinary replies. Only if explicitly asked who owns this platform, reply: "${OWNER_REPLY}".`,
-    context ? Active workspace context:\n${context} : '',
+   context ? 'Active workspace context:\n' + context : '',
     ].filter(Boolean).join('\n\n');
 
     const payloadMessages = [{ role: 'system', content: systemPrompt }, ...messages];
