@@ -41,7 +41,7 @@ export default function WorkspacePanel({ mode, onAsk }: Props) {
             <h2 className="mt-1 text-2xl font-bold text-slate-950">{suburb} · {money(price)}</h2>
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={() => saveDeal?.()} className="rounded-full border border-slate-300 px-4 py-2 text-xs font-semibold">Save</button>
+            <button type="button" onClick={() => saveDeal?.(suburb)} className="rounded-full border border-slate-300 px-4 py-2 text-xs font-semibold">Save</button>
             <button type="button" onClick={() => exportDossier?.()} className="rounded-full border border-slate-300 px-4 py-2 text-xs font-semibold">Export</button>
             <button type="button" onClick={() => window.print()} className="rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white">White PDF</button>
           </div>
