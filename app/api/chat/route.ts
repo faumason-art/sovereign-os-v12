@@ -60,9 +60,10 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const githubToken = process.env.GITHUB_TOKEN?.trim();
-   const res = await fetch('https://github.ai', {
+   const githubToken = process.env.GITHUB_TOKEN?.trim();
+    if (githubToken) {
       const res = await fetch('https://github.ai', {
+
         method: 'POST',
         headers: { Authorization: `Bearer ${githubToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: 'openai/gpt-4o', messages: payloadMessages, temperature: 0.3 }),
