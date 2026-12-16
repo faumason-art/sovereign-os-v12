@@ -1,32 +1,34 @@
-'use client';
+use client';
 
 export default function ButterflyFlower({ flying, backdrop = false }: { flying: boolean; backdrop?: boolean }) {
   return (
-    <div className={backdrop ? 'pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden' : 'relative flex h-24 w-48 items-center justify-center overflow-hidden rounded-3xl border border-emerald-200/80 bg-white shadow-xs'}>
+    <div className={backdrop ? 'pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden' : 'pointer-events-none relative mx-auto flex h-44 w-full max-w-2xl items-center justify-center overflow-visible'}>
       <style>{`
-        @keyframes heroGlide { 0%,100%{transform:translate(-18px,-10px) rotate(-6deg) scale(1)} 50%{transform:translate(18px,-22px) rotate(6deg) scale(1.04)} }
-        @keyframes wingBreatheL { 0%,100%{transform:perspective(600px) rotateY(14deg)} 50%{transform:perspective(600px) rotateY(48deg)} }
-        @keyframes wingBreatheR { 0%,100%{transform:perspective(600px) rotateY(-14deg)} 50%{transform:perspective(600px) rotateY(-48deg)} }
+        @keyframes coutureGlide { 0%,100%{transform:translate(-16px,-6px) rotate(-4deg) scale(1)} 50%{transform:translate(16px,-16px) rotate(4deg) scale(1.03)} }
+        @keyframes wingLuxL { 0%,100%{transform:perspective(750px) rotateY(12deg)} 50%{transform:perspective(750px) rotateY(44deg)} }
+        @keyframes wingLuxR { 0%,100%{transform:perspective(750px) rotateY(-12deg)} 50%{transform:perspective(750px) rotateY(-44deg)} }
       `}</style>
-      <div className={backdrop ? 'pointer-events-none absolute h-[420px] w-[560px] rounded-full bg-[radial-gradient(circle,rgba(16,185,129,0.22),rgba(56,189,248,0.16)_48%,transparent_75%)] blur-3xl' : 'pointer-events-none absolute inset-0 bg-[radial-gradient(circle,rgba(16,185,129,0.16),transparent_75%)]'} />
-      <svg viewBox="0 0 240 160" className={backdrop ? 'h-[420px] w-[580px] opacity-35 drop-shadow-[0_20px_40px_rgba(16,185,129,0.28)]' : 'h-full w-full drop-shadow-xs'}>
+      <div className={backdrop ? 'absolute h-[480px] w-[780px] rounded-full bg-[radial-gradient(circle,rgba(16,185,129,0.22),rgba(251,191,36,0.16)_45%,transparent_75%)] blur-3xl' : 'absolute h-44 w-[520px] rounded-full bg-[radial-gradient(circle,rgba(16,185,129,0.2),rgba(251,191,36,0.14)_50%,transparent_75%)] blur-2xl'} />
+      <svg viewBox="0 0 320 180" className={backdrop ? 'h-[460px] w-[820px] opacity-40 drop-shadow-[0_24px_48px_rgba(16,185,129,0.25)]' : 'h-48 w-[420px] opacity-85 drop-shadow-[0_16px_32px_rgba(16,185,129,0.22)]'}>
         <defs>
-          <linearGradient id="etherealWing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#10b981" stopOpacity="0.85" /><stop offset="50%" stopColor="#38bdf8" stopOpacity="0.75" /><stop offset="100%" stopColor="#818cf8" stopOpacity="0.85" /></linearGradient>
-          <linearGradient id="innerGlow" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" /><stop offset="100%" stopColor="#a7f3d0" stopOpacity="0.3" /></linearGradient>
+          <linearGradient id="coutureWing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#10b981" stopOpacity="0.9" /><stop offset="52%" stopColor="#34d399" stopOpacity="0.75" /><stop offset="100%" stopColor="#fbbf24" stopOpacity="0.88" /></linearGradient>
+          <linearGradient id="pearlVein" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" /><stop offset="100%" stopColor="#fef3c7" stopOpacity="0.45" /></linearGradient>
         </defs>
-        <g style={{ transformOrigin: '120px 80px', animation: flying ? 'heroGlide 2.6s ease-in-out infinite' : 'heroGlide 7s ease-in-out infinite' }}>
-          <g style={{ transformOrigin: '118px 80px', animation: flying ? 'wingBreatheL 0.28s ease-in-out infinite' : 'wingBreatheL 4.4s ease-in-out infinite' }}>
-            <path d="M118 75 C82 22 24 28 36 74 C44 102 86 100 118 84 Z" fill="url(#etherealWing)" />
-            <path d="M114 76 C86 38 46 42 54 72 C60 90 90 88 114 81 Z" fill="url(#innerGlow)" />
-            <path d="M118 86 C86 94 56 122 76 138 C92 148 110 124 118 96 Z" fill="url(#etherealWing)" opacity="0.9" />
+        <g style={{ transformOrigin: '160px 90px', animation: flying ? 'coutureGlide 2.5s ease-in-out infinite' : 'coutureGlide 6.5s ease-in-out infinite' }}>
+          <g style={{ transformOrigin: '158px 90px', animation: flying ? 'wingLuxL 0.28s ease-in-out infinite' : 'wingLuxL 4.2s ease-in-out infinite' }}>
+            <path d="M158 84 C112 14 28 22 44 82 C54 118 114 116 158 96 Z" fill="url(#coutureWing)" stroke="#f59e0b" strokeWidth="1.2" />
+            <path d="M152 85 C116 34 56 40 68 80 C76 104 118 102 152 92 Z" fill="url(#pearlVein)" />
+            <path d="M158 98 C116 108 76 144 102 162 C122 174 146 144 158 110 Z" fill="url(#coutureWing)" stroke="#f59e0b" strokeWidth="1.1" />
+            <circle cx="68" cy="64" r="4.5" fill="#fef08a" /><circle cx="106" cy="142" r="3.5" fill="#ffffff" />
           </g>
-          <g style={{ transformOrigin: '122px 80px', animation: flying ? 'wingBreatheR 0.28s ease-in-out infinite' : 'wingBreatheR 4.4s ease-in-out infinite' }}>
-            <path d="M122 75 C158 22 216 28 204 74 C196 102 154 100 122 84 Z" fill="url(#etherealWing)" />
-            <path d="M126 76 C154 38 194 42 186 72 C180 90 150 88 126 81 Z" fill="url(#innerGlow)" />
-            <path d="M122 86 C154 94 184 122 164 138 C148 148 130 124 122 96 Z" fill="url(#etherealWing)" opacity="0.9" />
+          <g style={{ transformOrigin: '162px 90px', animation: flying ? 'wingLuxR 0.28s ease-in-out infinite' : 'wingLuxR 4.2s ease-in-out infinite' }}>
+            <path d="M162 84 C208 14 292 22 276 82 C266 118 206 116 162 96 Z" fill="url(#coutureWing)" stroke="#f59e0b" strokeWidth="1.2" />
+            <path d="M168 85 C204 34 264 40 252 80 C244 104 202 102 168 92 Z" fill="url(#pearlVein)" />
+            <path d="M162 98 C204 108 244 144 218 162 C198 174 174 144 162 110 Z" fill="url(#coutureWing)" stroke="#f59e0b" strokeWidth="1.1" />
+            <circle cx="252" cy="64" r="4.5" fill="#fef08a" /><circle cx="214" cy="142" r="3.5" fill="#ffffff" />
           </g>
-          <path d="M119 56 Q108 38 100 36 M121 56 Q132 38 140 36" stroke="#0f172a" strokeWidth="1.4" fill="none" strokeLinecap="round" opacity="0.7" />
-          <rect x="118.5" y="54" width="3" height="44" rx="1.5" fill="#0f172a" opacity="0.75" />
+          <path d="M159 60 Q144 38 134 36 M161 60 Q176 38 186 36" stroke="#d97706" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+          <rect x="158" y="58" width="4" height="54" rx="2" fill="#065f46" />
         </g>
       </svg>
     </div>
