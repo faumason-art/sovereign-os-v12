@@ -1,42 +1,34 @@
 'use client';
 
-export default function ButterflyFlower({ flying }: { flying: boolean }) {
+export default function ButterflyFlower({ flying, backdrop = false }: { flying: boolean; backdrop?: boolean }) {
   return (
-    <div className="group relative flex h-28 w-48 items-center justify-center overflow-hidden rounded-3xl border border-emerald-200/80 bg-white shadow-[0_14px_34px_-12px_rgba(16,185,129,0.28)]">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(16,185,129,0.18),rgba(56,189,248,0.1)_55%,transparent_80%)]" />
+    <div className={backdrop ? 'pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden' : 'relative flex h-24 w-48 items-center justify-center overflow-hidden rounded-3xl border border-emerald-200/80 bg-white shadow-xs'}>
       <style>{`
-        @keyframes figure8 { 0%,100%{transform:translate(-20px,-12px) rotate(-14deg)} 25%{transform:translate(18px,-20px) rotate(12deg)} 50%{transform:translate(22px,-6px) rotate(8deg)} 75%{transform:translate(-16px,-18px) rotate(-10deg)} }
-        @keyframes flapL { 0%,100%{transform:perspective(420px) rotateY(12deg)} 50%{transform:perspective(420px) rotateY(68deg)} }
-        @keyframes flapR { 0%,100%{transform:perspective(420px) rotateY(-12deg)} 50%{transform:perspective(420px) rotateY(-68deg)} }
-        @keyframes pollen { 0%,100%{opacity:.2;transform:translateY(0)} 50%{opacity:.95;transform:translateY(-6px)} }
+        @keyframes heroGlide { 0%,100%{transform:translate(-18px,-10px) rotate(-6deg) scale(1)} 50%{transform:translate(18px,-22px) rotate(6deg) scale(1.04)} }
+        @keyframes wingBreatheL { 0%,100%{transform:perspective(600px) rotateY(14deg)} 50%{transform:perspective(600px) rotateY(48deg)} }
+        @keyframes wingBreatheR { 0%,100%{transform:perspective(600px) rotateY(-14deg)} 50%{transform:perspective(600px) rotateY(-48deg)} }
       `}</style>
-      <svg viewBox="0 0 180 112" className="relative h-full w-full drop-shadow-[0_8px_14px_rgba(15,23,42,0.14)]">
+      <div className={backdrop ? 'pointer-events-none absolute h-[420px] w-[560px] rounded-full bg-[radial-gradient(circle,rgba(16,185,129,0.22),rgba(56,189,248,0.16)_48%,transparent_75%)] blur-3xl' : 'pointer-events-none absolute inset-0 bg-[radial-gradient(circle,rgba(16,185,129,0.16),transparent_75%)]'} />
+      <svg viewBox="0 0 240 160" className={backdrop ? 'h-[420px] w-[580px] opacity-35 drop-shadow-[0_20px_40px_rgba(16,185,129,0.28)]' : 'h-full w-full drop-shadow-xs'}>
         <defs>
-          <linearGradient id="bfWing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#10b981" /><stop offset="50%" stopColor="#0ea5e9" /><stop offset="100%" stopColor="#6366f1" /></linearGradient>
-          <radialGradient id="lotus" cx="50%" cy="50%" r="50%"><stop offset="0%" stopColor="#fdf2f8" /><stop offset="100%" stopColor="#f472b6" /></radialGradient>
+          <linearGradient id="etherealWing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#10b981" stopOpacity="0.85" /><stop offset="50%" stopColor="#38bdf8" stopOpacity="0.75" /><stop offset="100%" stopColor="#818cf8" stopOpacity="0.85" /></linearGradient>
+          <linearGradient id="innerGlow" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" /><stop offset="100%" stopColor="#a7f3d0" stopOpacity="0.3" /></linearGradient>
         </defs>
-        <path d="M90 108 C88 90 92 78 90 66" stroke="#059669" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-        <ellipse cx="81" cy="88" rx="8" ry="3.5" transform="rotate(-24 81 88)" fill="#34d399" opacity="0.85" />
-        <ellipse cx="99" cy="83" rx="8" ry="3.5" transform="rotate(24 99 83)" fill="#10b981" opacity="0.85" />
-        <ellipse cx="90" cy="60" rx="13" ry="6" fill="url(#lotus)" /><ellipse cx="90" cy="56" rx="9" ry="5" fill="#fbcfe8" /><circle cx="90" cy="58" r="3.5" fill="#f59e0b" />
-        <circle cx="58" cy="30" r="1.8" fill="#fbbf24" style={{ animation: 'pollen 2.4s ease-in-out infinite' }} />
-        <circle cx="124" cy="26" r="1.6" fill="#34d399" style={{ animation: 'pollen 3s ease-in-out infinite' }} />
-        <g style={{ transform: flying ? undefined : 'translate(0px, -11px)', transformOrigin: '90px 50px', animation: flying ? 'figure8 2.8s ease-in-out infinite' : 'none', transition: 'transform 1s cubic-bezier(0.22,1,0.36,1)' }}>
-          <g style={{ transformOrigin: '89px 50px', animation: flying ? 'flapL 0.24s ease-in-out infinite' : 'flapL 3.4s ease-in-out infinite' }}>
-            <path d="M89 47 C64 16 32 20 39 45 C43 59 68 61 89 53 Z" fill="url(#bfWing)" stroke="#0f172a" strokeWidth="1.1" />
-            <path d="M89 54 C69 59 51 75 63 85 C72 91 84 77 89 61 Z" fill="url(#bfWing)" stroke="#0f172a" strokeWidth="1" opacity="0.92" />
-            <circle cx="52" cy="37" r="3" fill="#fef08a" /><circle cx="65" cy="74" r="2" fill="#ffffff" opacity="0.85" />
+        <g style={{ transformOrigin: '120px 80px', animation: flying ? 'heroGlide 2.6s ease-in-out infinite' : 'heroGlide 7s ease-in-out infinite' }}>
+          <g style={{ transformOrigin: '118px 80px', animation: flying ? 'wingBreatheL 0.28s ease-in-out infinite' : 'wingBreatheL 4.4s ease-in-out infinite' }}>
+            <path d="M118 75 C82 22 24 28 36 74 C44 102 86 100 118 84 Z" fill="url(#etherealWing)" />
+            <path d="M114 76 C86 38 46 42 54 72 C60 90 90 88 114 81 Z" fill="url(#innerGlow)" />
+            <path d="M118 86 C86 94 56 122 76 138 C92 148 110 124 118 96 Z" fill="url(#etherealWing)" opacity="0.9" />
           </g>
-          <g style={{ transformOrigin: '91px 50px', animation: flying ? 'flapR 0.24s ease-in-out infinite' : 'flapR 3.4s ease-in-out infinite' }}>
-            <path d="M91 47 C116 16 148 20 141 45 C137 59 112 61 91 53 Z" fill="url(#bfWing)" stroke="#0f172a" strokeWidth="1.1" />
-            <path d="M91 54 C111 59 129 75 117 85 C108 91 96 77 91 61 Z" fill="url(#bfWing)" stroke="#0f172a" strokeWidth="1" opacity="0.92" />
-            <circle cx="128" cy="37" r="3" fill="#fef08a" /><circle cx="115" cy="74" r="2" fill="#ffffff" opacity="0.85" />
+          <g style={{ transformOrigin: '122px 80px', animation: flying ? 'wingBreatheR 0.28s ease-in-out infinite' : 'wingBreatheR 4.4s ease-in-out infinite' }}>
+            <path d="M122 75 C158 22 216 28 204 74 C196 102 154 100 122 84 Z" fill="url(#etherealWing)" />
+            <path d="M126 76 C154 38 194 42 186 72 C180 90 150 88 126 81 Z" fill="url(#innerGlow)" />
+            <path d="M122 86 C154 94 184 122 164 138 C148 148 130 124 122 96 Z" fill="url(#etherealWing)" opacity="0.9" />
           </g>
-          <path d="M89 38 Q83 27 78 26 M91 38 Q97 27 102 26" stroke="#0f172a" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-          <rect x="88.8" y="37" width="2.4" height="23" rx="1.2" fill="#0f172a" />
+          <path d="M119 56 Q108 38 100 36 M121 56 Q132 38 140 36" stroke="#0f172a" strokeWidth="1.4" fill="none" strokeLinecap="round" opacity="0.7" />
+          <rect x="118.5" y="54" width="3" height="44" rx="1.5" fill="#0f172a" opacity="0.75" />
         </g>
       </svg>
-      <span className="absolute bottom-1.5 rounded-full border border-emerald-200/80 bg-white/95 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-emerald-800">{flying ? 'In Flight…' : 'Botanical Core'}</span>
     </div>
   );
 }
