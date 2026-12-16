@@ -2,40 +2,41 @@
 
 export default function ButterflyFlower({ flying }: { flying: boolean }) {
   return (
-    <div className="relative flex h-24 w-36 items-center justify-center overflow-hidden rounded-2xl border border-emerald-100 bg-gradient-to-b from-sky-50/70 to-white">
+    <div className="group relative flex h-28 w-48 items-center justify-center overflow-hidden rounded-3xl border border-emerald-200/80 bg-white shadow-[0_14px_34px_-12px_rgba(16,185,129,0.28)]">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(16,185,129,0.18),rgba(56,189,248,0.1)_55%,transparent_80%)]" />
       <style>{`
-        @keyframes flyAround {
-          0% { transform: translate(-26px, -18px) rotate(-18deg) scale(0.95); }
-          50% { transform: translate(22px, -24px) rotate(16deg) scale(1.05); }
-          100% { transform: translate(-26px, -18px) rotate(-18deg) scale(0.95); }
-        }
-        @keyframes wingFlap {
-          0%, 100% { transform: scaleX(1); }
-          50% { transform: scaleX(0.35); }
-        }
+        @keyframes figure8 { 0%,100%{transform:translate(-20px,-12px) rotate(-14deg)} 25%{transform:translate(18px,-20px) rotate(12deg)} 50%{transform:translate(22px,-6px) rotate(8deg)} 75%{transform:translate(-16px,-18px) rotate(-10deg)} }
+        @keyframes flapL { 0%,100%{transform:perspective(420px) rotateY(12deg)} 50%{transform:perspective(420px) rotateY(68deg)} }
+        @keyframes flapR { 0%,100%{transform:perspective(420px) rotateY(-12deg)} 50%{transform:perspective(420px) rotateY(-68deg)} }
+        @keyframes pollen { 0%,100%{opacity:.2;transform:translateY(0)} 50%{opacity:.95;transform:translateY(-6px)} }
       `}</style>
-      <svg viewBox="0 0 140 96" className="h-full w-full">
-        <path d="M70 92 Q68 68 70 48" stroke="#10b981" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-        <ellipse cx="61" cy="74" rx="8" ry="4" transform="rotate(-25 61 74)" fill="#34d399" opacity="0.8" />
-        <ellipse cx="79" cy="68" rx="8" ry="4" transform="rotate(25 79 68)" fill="#34d399" opacity="0.8" />
-        <circle cx="70" cy="40" r="7" fill="#fbcfe8" />
-        <circle cx="63" cy="46" r="7" fill="#f9a8d4" />
-        <circle cx="77" cy="46" r="7" fill="#f9a8d4" />
-        <circle cx="70" cy="51" r="7" fill="#f472b6" />
-        <circle cx="70" cy="45" r="4.5" fill="#fbbf24" />
-        <g style={{ transform: flying ? undefined : 'translate(0px, -12px) rotate(-6deg)', transformOrigin: '70px 45px', animation: flying ? 'flyAround 2.2s ease-in-out infinite' : 'none', transition: 'transform 0.9s cubic-bezier(0.22, 1, 0.36, 1)' }}>
-          <g style={{ transformOrigin: '70px 45px', animation: flying ? 'wingFlap 0.25s ease-in-out infinite' : 'wingFlap 3.5s ease-in-out infinite' }}>
-            <ellipse cx="61" cy="41" rx="8" ry="5.5" transform="rotate(-25 61 41)" fill="#38bdf8" opacity="0.9" />
-            <ellipse cx="79" cy="41" rx="8" ry="5.5" transform="rotate(25 79 41)" fill="#10b981" opacity="0.9" />
-            <ellipse cx="63" cy="48" rx="6" ry="4" transform="rotate(15 63 48)" fill="#818cf8" opacity="0.85" />
-            <ellipse cx="77" cy="48" rx="6" ry="4" transform="rotate(-15 77 48)" fill="#34d399" opacity="0.85" />
+      <svg viewBox="0 0 180 112" className="relative h-full w-full drop-shadow-[0_8px_14px_rgba(15,23,42,0.14)]">
+        <defs>
+          <linearGradient id="bfWing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#10b981" /><stop offset="50%" stopColor="#0ea5e9" /><stop offset="100%" stopColor="#6366f1" /></linearGradient>
+          <radialGradient id="lotus" cx="50%" cy="50%" r="50%"><stop offset="0%" stopColor="#fdf2f8" /><stop offset="100%" stopColor="#f472b6" /></radialGradient>
+        </defs>
+        <path d="M90 108 C88 90 92 78 90 66" stroke="#059669" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+        <ellipse cx="81" cy="88" rx="8" ry="3.5" transform="rotate(-24 81 88)" fill="#34d399" opacity="0.85" />
+        <ellipse cx="99" cy="83" rx="8" ry="3.5" transform="rotate(24 99 83)" fill="#10b981" opacity="0.85" />
+        <ellipse cx="90" cy="60" rx="13" ry="6" fill="url(#lotus)" /><ellipse cx="90" cy="56" rx="9" ry="5" fill="#fbcfe8" /><circle cx="90" cy="58" r="3.5" fill="#f59e0b" />
+        <circle cx="58" cy="30" r="1.8" fill="#fbbf24" style={{ animation: 'pollen 2.4s ease-in-out infinite' }} />
+        <circle cx="124" cy="26" r="1.6" fill="#34d399" style={{ animation: 'pollen 3s ease-in-out infinite' }} />
+        <g style={{ transform: flying ? undefined : 'translate(0px, -11px)', transformOrigin: '90px 50px', animation: flying ? 'figure8 2.8s ease-in-out infinite' : 'none', transition: 'transform 1s cubic-bezier(0.22,1,0.36,1)' }}>
+          <g style={{ transformOrigin: '89px 50px', animation: flying ? 'flapL 0.24s ease-in-out infinite' : 'flapL 3.4s ease-in-out infinite' }}>
+            <path d="M89 47 C64 16 32 20 39 45 C43 59 68 61 89 53 Z" fill="url(#bfWing)" stroke="#0f172a" strokeWidth="1.1" />
+            <path d="M89 54 C69 59 51 75 63 85 C72 91 84 77 89 61 Z" fill="url(#bfWing)" stroke="#0f172a" strokeWidth="1" opacity="0.92" />
+            <circle cx="52" cy="37" r="3" fill="#fef08a" /><circle cx="65" cy="74" r="2" fill="#ffffff" opacity="0.85" />
           </g>
-          <rect x="69" y="39" width="2" height="12" rx="1" fill="#0f172a" />
+          <g style={{ transformOrigin: '91px 50px', animation: flying ? 'flapR 0.24s ease-in-out infinite' : 'flapR 3.4s ease-in-out infinite' }}>
+            <path d="M91 47 C116 16 148 20 141 45 C137 59 112 61 91 53 Z" fill="url(#bfWing)" stroke="#0f172a" strokeWidth="1.1" />
+            <path d="M91 54 C111 59 129 75 117 85 C108 91 96 77 91 61 Z" fill="url(#bfWing)" stroke="#0f172a" strokeWidth="1" opacity="0.92" />
+            <circle cx="128" cy="37" r="3" fill="#fef08a" /><circle cx="115" cy="74" r="2" fill="#ffffff" opacity="0.85" />
+          </g>
+          <path d="M89 38 Q83 27 78 26 M91 38 Q97 27 102 26" stroke="#0f172a" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+          <rect x="88.8" y="37" width="2.4" height="23" rx="1.2" fill="#0f172a" />
         </g>
       </svg>
-      <span className="absolute bottom-1 text-[9px] font-bold uppercase tracking-widest text-emerald-700">
-        {flying ? 'Thinking…' : 'Ready'}
-      </span>
+      <span className="absolute bottom-1.5 rounded-full border border-emerald-200/80 bg-white/95 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-emerald-800">{flying ? 'In Flight…' : 'Botanical Core'}</span>
     </div>
   );
 }
