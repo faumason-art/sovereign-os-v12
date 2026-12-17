@@ -58,7 +58,7 @@ export default function ButterflyFlower({
           50% {
             transform: rotateY(-17deg) rotateZ(-2deg);
           }
-        }
+        t
 
         .ai-butterfly-body {
           transform-origin: center;
