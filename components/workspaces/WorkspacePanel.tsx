@@ -58,7 +58,7 @@ export default function WorkspacePanel({ mode, onAsk }: { mode: string; onAsk: (
       </div>
 
       <div className="mx-auto flex w-full max-w-4xl flex-col items-center text-center">
-        <ButterflyFlower flying={busy} />
+       <ButterflyFlower />
         <h1 className="mt-4 text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Welcome to <span className="bg-gradient-to-r from-emerald-600 to-sky-500 bg-clip-text text-transparent">Actually Incredible</span> AI</h1>
         <p className="mt-1 text-xs text-slate-500">Welcome back, Mason · {suburb} · ${price.toLocaleString()}</p>
         <div className="relative mt-5 w-full max-w-2xl">
