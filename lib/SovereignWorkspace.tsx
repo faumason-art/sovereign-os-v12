@@ -31,7 +31,7 @@ import {
   type EvidenceState,
   type Finding,
   type WorkflowTask,
-} from "../../lib/sovereign-workspace-engine";
+} from "./sovereign-workspace-engine";
 
 type Division = "invest" | "operate" | "automate";
 
