@@ -1,51 +1,17 @@
 /**
- * NZ QUANT INTELLIGENCE
- * Sovereign OS — New Zealand property underwriting foundation
- *
+ * ACTUALLY INCREDIBLE AI — SOVEREIGN OS
+ * NZ QUANT INTELLIGENCE ENGINE
  * File: lib/nz-quant-intelligence.ts
  *
- * Scope:
- * - NZ residential and commercial lending metrics
- * - LVR and DTI regulatory screening
- * - Mortgage repayment and interest-rate stress testing
- * - Rental income, operating expenses, DSCR and cash flow
- * - Preliminary property-risk screening for due diligence
- *
- * Important:
- * This is a decision-support model, not a credit approval,
- * legal opinion, valuation, LIM, engineering report, or
- * substitute for advice from a qualified NZ professional.
+ * Dependency-free financial and property-screening calculations for NZ use.
+ * This module does not fetch external data or make lending/legal decisions.
  */
 
-// ============================================================
-// 01. PUBLIC TYPES
-// ============================================================
-
 export type NZBorrowerType = "investor" | "owner-occupier";
-
-export type NZLoanType =
-  | "principal-and-interest"
-  | "interest-only";
-
-export type NZTenure =
-  | "freehold"
-  | "cross-lease"
-  | "unit-title"
-  | "leasehold"
-  | "unknown";
-
-export type NZRiskSeverity =
-  | "critical"
-  | "high"
-  | "moderate"
-  | "low"
-  | "info";
-
-export type NZRiskBand =
-  | "critical"
-  | "high"
-  | "moderate"
-  | "low";
+export type NZLoanType = "principal-and-interest" | "interest-only";
+export type NZTenure = "freehold" | "cross-lease" | "unit-title" | "leasehold" | "unknown";
+export type NZRiskSeverity = "critical" | "high" | "moderate" | "low" | "info";
+export type NZRiskBand = "critical" | "high" | "moderate" | "low";
 
 export interface NZLoanInput {
   propertyValue: number;
@@ -61,11 +27,22 @@ export interface NZLoanInput {
   borrowerType: NZBorrowerType;
 }
 
+export interface NZLoanValidationResult {
+  isValid: boolean;
+  errors: string[];
+  warnings: string[];
+}
+
 export interface NZLoanResult {
+  inputValid: boolean;
+  inputErrors: string[];
+  inputWarnings: string[];
   propertyValue: number;
   purchasePrice: number;
   loanAmount: number;
+  /** LVR as a percentage, e.g. 70 means 70%. */
   lvr: number;
+  /** DTI as a multiple, e.g. 6.2 means 6.2x. */
   dti: number;
   grossAnnualIncome: number;
   totalDebt: number;
@@ -77,6 +54,7 @@ export interface NZLoanResult {
   dscr: number;
   annualCashFlow: number;
   monthlyCashFlow: number;
+  /** Yields as percentages. */
   grossYield: number;
   netYield: number;
   interestRate: number;
@@ -85,6 +63,7 @@ export interface NZLoanResult {
 }
 
 export interface NZStressRow {
+  /** Stress rate as a percentage, e.g. 7.2 means 7.2%. */
   interestRate: number;
   monthlyPayment: number;
   annualDebtService: number;
@@ -104,44 +83,30 @@ export interface NZMortgageStressResult {
 }
 
 export interface NZPropertyRiskInput {
+  propertyAddress?: string;
   tenure?: NZTenure;
-
-  // Hazard indicators. These accept booleans or descriptive
-  // values such as "high", "medium", "yes", "unknown".
-  floodRisk?: boolean | string;
-  floodZone?: boolean | string;
-  floodHazard?: boolean | string;
-
-  erosionRisk?: boolean | string;
-  erosion?: boolean | string;
-
-  landslideRisk?: boolean | string;
-  landslide?: boolean | string;
-
-  coastalInundationRisk?: boolean | string;
-  coastalInundation?: boolean | string;
-  seaLevelRiseRisk?: boolean | string;
-
-  liquefactionRisk?: boolean | string;
-  liquefaction?: boolean | string;
-
-  earthquakeRisk?: boolean | string;
-  earthquakeProne?: boolean | string;
-
-  // Building and documentation indicators.
-  unconsentedWork?: boolean | string;
-  missingCCC?: boolean | string;
-  cccStatus?: boolean | string;
-
+  hasCurrentLIM?: boolean;
+  hasCurrentRecordOfTitle?: boolean;
+  hasDepositedPlan?: boolean;
+  hasMatchingFlatPlan?: boolean;
+  floodMappingReviewed?: boolean;
+  liquefactionAssessmentReviewed?: boolean;
+  consentHistoryReviewed?: boolean;
+  cccDocumentationReviewed?: boolean;
+  seismicAssessmentAvailable?: boolean;
+  insuranceConfirmed?: boolean;
+  drainageInformationReviewed?: boolean;
   healthyHomesCompliant?: boolean;
   healthyHomesAssessmentAvailable?: boolean;
-
-  // NBS percentage, when available from a suitable assessment.
+  unconsentedWorksIdentified?: boolean;
+  missingCodeComplianceCertificate?: boolean;
+  floodOverlayConfirmed?: boolean;
+  liquefactionOverlayConfirmed?: boolean;
+  coastalHazardConfirmed?: boolean;
+  slopeHazardConfirmed?: boolean;
+  insuranceConcerns?: boolean;
   seismicNbsPercent?: number;
-
-  // Allows the underwriting component to pass additional
-  // screening fields without weakening strict TypeScript.
-  [key: string]: string | number | boolean | undefined;
+  missingDrainageInformation?: boolean;
 }
 
 export interface NZPropertyRiskFinding {
@@ -157,83 +122,37 @@ export interface NZPropertyRiskResult {
   riskScore: number;
   criticalCount: number;
   highCount: number;
+  evidenceCompletenessPct: number;
+  evidenceGapCount: number;
+  evidenceStatus: "complete" | "partial" | "insufficient";
   findings: NZPropertyRiskFinding[];
 }
 
-// ============================================================
-// 02. REGULATORY CONFIGURATION
-// ============================================================
-
-/**
- * Regulatory screening values.
- *
- * LVR and DTI speed limits apply to banks' new lending
- * portfolios. They are not individual borrower entitlements
- * or guarantees of loan approval.
- *
- * Confirm current RBNZ settings before relying on these
- * values for a live lending decision.
- */
+/** Reference settings, not a live RBNZ feed or individual lending approval. */
 export const NZ_UNDERWRITING = {
   currency: "NZD",
   country: "New Zealand",
-
   lvr: {
-    ownerOccupier: {
-      threshold: 0.8,
-      speedLimit: 0.25,
-    },
-    investor: {
-      threshold: 0.7,
-      speedLimit: 0.1,
-    },
+    ownerOccupier: { threshold: 0.8, speedLimit: 0.25 },
+    investor: { threshold: 0.7, speedLimit: 0.1 },
   },
-
   dti: {
-    ownerOccupier: {
-      threshold: 6,
-      speedLimit: 0.2,
-    },
-    investor: {
-      threshold: 7,
-      speedLimit: 0.2,
-    },
+    ownerOccupier: { threshold: 6, speedLimit: 0.2 },
+    investor: { threshold: 7, speedLimit: 0.2 },
   },
-
   defaultLoanTermYears: 30,
   defaultInterestRate: 0.072,
-  stressRates: [
-    0.045,
-    0.05,
-    0.055,
-    0.06,
-    0.065,
-    0.07,
-    0.072,
-    0.075,
-    0.08,
-    0.085,
-    0.09,
-    0.095,
-  ] as const,
-
-  dscr: {
-    minimum: 1,
-    preferred: 1.2,
-  },
-
-  risk: {
-    criticalScore: 75,
-    highScore: 50,
-    moderateScore: 25,
-  },
+  stressRates: [4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5] as const,
+  dscr: { minimum: 1, preferred: 1.2 },
+  risk: { criticalScore: 75, highScore: 50, moderateScore: 25 },
 } as const;
 
-// ============================================================
-// 03. SHARED NUMERIC UTILITIES
-// ============================================================
-
-const EPSILON = 0.0000001;
+const EPSILON = 1e-9;
+const NZD_FORMATTER = new Intl.NumberFormat("en-NZ", {
+  style: "currency",
+  currency: "NZD",
+  maximumFractionDigits: 0,
+});
 
 function finiteOrZero(value: number): number {
   return Number.isFinite(value) ? value : 0;
@@ -243,74 +162,89 @@ function nonNegative(value: number): number {
   return Math.max(0, finiteOrZero(value));
 }
 
-function clamp(
-  value: number,
-  minimum: number,
-  maximum: number,
-): number {
-  return Math.min(maximum, Math.max(minimum, value));
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
 }
 
-function safeDivide(
-  numerator: number,
-  denominator: number,
-): number {
+/** Accepts either 7.2 or 0.072 and returns decimal 0.072. */
+function normaliseRate(rate: number): number {
+  const safeRate = finiteOrZero(rate);
+  return safeRate > 1 ? safeRate / 100 : safeRate;
+}
+
+function safeDivide(numerator: number, denominator: number): number {
   if (Math.abs(denominator) < EPSILON) {
     if (numerator > 0) return Number.POSITIVE_INFINITY;
     if (numerator < 0) return Number.NEGATIVE_INFINITY;
     return 0;
   }
-
   return numerator / denominator;
 }
 
-function normaliseRate(rate: number): number {
-  const value = finiteOrZero(rate);
-
-  // Accept either 7.2 or 0.072 as 7.2%.
-  return value > 1 ? value / 100 : value;
-}
-
-// ============================================================
-// 04. NZD FORMATTING
-// ============================================================
-
-const NZD_FORMATTER = new Intl.NumberFormat("en-NZ", {
-  style: "currency",
-  currency: "NZD",
-  maximumFractionDigits: 0,
-});
-
-const NZD_PRECISE_FORMATTER = new Intl.NumberFormat("en-NZ", {
-  style: "currency",
-  currency: "NZD",
-  maximumFractionDigits: 2,
-});
-
-export function formatNZD(
-  amount: number,
-  precise = false,
-): string {
+export function formatNZD(amount: number, precise = false): string {
   if (!Number.isFinite(amount)) {
     return amount > 0 ? "∞" : amount < 0 ? "−∞" : "$0";
   }
-
-  return precise
-    ? NZD_PRECISE_FORMATTER.format(amount)
-    : NZD_FORMATTER.format(amount);
+  if (precise) {
+    return new Intl.NumberFormat("en-NZ", {
+      style: "currency",
+      currency: "NZD",
+      maximumFractionDigits: 2,
+    }).format(amount);
+  }
+  return NZD_FORMATTER.format(amount);
 }
 
-// ============================================================
-// 05. MORTGAGE REPAYMENT ENGINE
-// ============================================================
+export function validateNZLoanInput(input: NZLoanInput): NZLoanValidationResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  type NumericField =
+    | "propertyValue"
+    | "purchasePrice"
+    | "loanAmount"
+    | "grossAnnualIncome"
+    | "existingDebt"
+    | "annualGrossRentalIncome"
+    | "annualOperatingExpenses"
+    | "interestRate"
+    | "loanTermYears";
+  const numericFields: Array<[NumericField, string]> = [
+    ["propertyValue", "Property value"],
+    ["purchasePrice", "Purchase price"],
+    ["loanAmount", "Loan amount"],
+    ["grossAnnualIncome", "Gross annual income"],
+    ["existingDebt", "Existing debt"],
+    ["annualGrossRentalIncome", "Annual gross rental income"],
+    ["annualOperatingExpenses", "Annual operating expenses"],
+    ["interestRate", "Interest rate"],
+    ["loanTermYears", "Loan term"],
+  ];
 
-/**
- * Calculates the regular monthly repayment.
- *
- * Principal-and-interest uses the standard amortisation
- * formula. Interest-only calculates interest without
- * principal amortisation.
- */
+  for (const [field, label] of numericFields) {
+    const value = input[field];
+    if (!Number.isFinite(value)) errors.push(`${label} must be a finite number.`);
+    else if (value < 0) errors.push(`${label} cannot be negative.`);
+  }
+
+  if (input.loanTermYears <= 0) errors.push("Loan term must be greater than zero years.");
+  if (input.propertyValue <= 0 && input.purchasePrice <= 0) {
+    warnings.push("A positive property value or purchase price is needed for LVR and yield calculations.");
+  }
+  if (input.grossAnnualIncome <= 0 && input.loanAmount + input.existingDebt > 0) {
+    warnings.push("Income is zero or unavailable; DTI is shown as infinity where debt exists.");
+  }
+  if (normaliseRate(input.interestRate) > 0.3) {
+    warnings.push("Interest rate exceeds 30%; confirm that the value was entered correctly.");
+  }
+  if (input.loanType !== "principal-and-interest" && input.loanType !== "interest-only") {
+    errors.push("Unsupported repayment structure.");
+  }
+  if (input.borrowerType !== "investor" && input.borrowerType !== "owner-occupier") {
+    errors.push("Unsupported borrower type.");
+  }
+  return { isValid: errors.length === 0, errors, warnings };
+}
+
 export function calculateMonthlyRepayment(
   principal: number,
   annualInterestRate: number,
@@ -318,121 +252,51 @@ export function calculateMonthlyRepayment(
   loanType: NZLoanType = "principal-and-interest",
 ): number {
   const amount = nonNegative(principal);
-  const annualRate = normaliseRate(annualInterestRate);
-  const years = nonNegative(termYears);
-
+  const monthlyRate = normaliseRate(annualInterestRate) / 12;
+  const payments = Math.round(nonNegative(termYears) * 12);
   if (amount === 0) return 0;
+  if (loanType === "interest-only") return amount * monthlyRate;
+  if (payments <= 0) return 0;
+  if (monthlyRate <= 0) return amount / payments;
 
-  const monthlyRate = annualRate / 12;
-
-  if (loanType === "interest-only") {
-    return amount * monthlyRate;
-  }
-
-  const numberOfPayments = Math.round(years * 12);
-
-  if (numberOfPayments <= 0) return 0;
-
-  if (monthlyRate <= 0) {
-    return amount / numberOfPayments;
-  }
-
-  const growth = Math.pow(
-    1 + monthlyRate,
-    numberOfPayments,
-  );
-
-  const denominator = growth - 1;
-
-  if (!Number.isFinite(growth) || denominator <= 0) {
-    return 0;
-  }
-
-  return amount *
-    ((monthlyRate * growth) / denominator);
+  const growth = Math.pow(1 + monthlyRate, payments);
+  if (!Number.isFinite(growth) || growth <= 1) return 0;
+  return amount * ((monthlyRate * growth) / (growth - 1));
 }
 
-// ============================================================
-// 06. CORE NZ PROPERTY UNDERWRITING
-// ============================================================
-
-/**
- * Calculates a consistent set of underwriting metrics.
- *
- * Negative net operating income is valid financial data.
- * It is retained in cash flow and DSCR calculations rather
- * than causing the calculation to throw.
- */
-export function calculateNZLoan(
-  input: NZLoanInput,
-): NZLoanResult {
+export function calculateNZLoan(input: NZLoanInput): NZLoanResult {
+  const validation = validateNZLoanInput(input);
   const propertyValue = nonNegative(input.propertyValue);
   const purchasePrice = nonNegative(input.purchasePrice);
   const loanAmount = nonNegative(input.loanAmount);
-
-  const grossAnnualIncome =
-    nonNegative(input.grossAnnualIncome);
-
+  const grossAnnualIncome = nonNegative(input.grossAnnualIncome);
   const existingDebt = nonNegative(input.existingDebt);
-
-  const grossRent =
-    nonNegative(input.annualGrossRentalIncome);
-
-  const operatingExpenses =
-    nonNegative(input.annualOperatingExpenses);
-
+  const grossRent = nonNegative(input.annualGrossRentalIncome);
+  const expenses = nonNegative(input.annualOperatingExpenses);
   const interestRate = normaliseRate(input.interestRate);
-
-  const loanTermYears =
-    nonNegative(input.loanTermYears);
-
-  const valuationBasis = propertyValue > 0
-    ? propertyValue
-    : purchasePrice;
-
-  const lvr = valuationBasis > 0
-    ? loanAmount / valuationBasis
-    : 0;
-
+  const loanTermYears = nonNegative(input.loanTermYears);
+  const valueBasis = propertyValue > 0 ? propertyValue : purchasePrice;
   const totalDebt = loanAmount + existingDebt;
-
+  const lvr = valueBasis > 0 ? safeDivide(loanAmount, valueBasis) * 100 : 0;
   const dti = grossAnnualIncome > 0
-    ? totalDebt / grossAnnualIncome
-    : totalDebt > 0
-      ? Number.POSITIVE_INFINITY
-      : 0;
-
+    ? safeDivide(totalDebt, grossAnnualIncome)
+    : totalDebt > 0 ? Number.POSITIVE_INFINITY : 0;
   const monthlyDebtService = calculateMonthlyRepayment(
-    loanAmount,
-    interestRate,
-    loanTermYears,
-    input.loanType,
+    loanAmount, interestRate, loanTermYears, input.loanType,
   );
-
   const annualDebtService = monthlyDebtService * 12;
-
-  const netOperatingIncome = grossRent - operatingExpenses;
-
+  const netOperatingIncome = grossRent - expenses;
   const dscr = annualDebtService > 0
-    ? netOperatingIncome / annualDebtService
-    : netOperatingIncome > 0
-      ? Number.POSITIVE_INFINITY
-      : 0;
-
-  const annualCashFlow =
-    netOperatingIncome - annualDebtService;
-
-  const monthlyCashFlow = annualCashFlow / 12;
-
-  const grossYield = valuationBasis > 0
-    ? grossRent / valuationBasis
-    : 0;
-
-  const netYield = valuationBasis > 0
-    ? netOperatingIncome / valuationBasis
-    : 0;
+    ? safeDivide(netOperatingIncome, annualDebtService)
+    : netOperatingIncome > 0 ? Number.POSITIVE_INFINITY : 0;
+  const annualCashFlow = netOperatingIncome - annualDebtService;
+  const grossYield = valueBasis > 0 ? safeDivide(grossRent, valueBasis) * 100 : 0;
+  const netYield = valueBasis > 0 ? safeDivide(netOperatingIncome, valueBasis) * 100 : 0;
 
   return {
+    inputValid: validation.isValid,
+    inputErrors: validation.errors,
+    inputWarnings: validation.warnings,
     propertyValue,
     purchasePrice,
     loanAmount,
@@ -443,11 +307,11 @@ export function calculateNZLoan(
     monthlyDebtService,
     annualDebtService,
     annualGrossRentalIncome: grossRent,
-    annualOperatingExpenses: operatingExpenses,
+    annualOperatingExpenses: expenses,
     netOperatingIncome,
     dscr,
     annualCashFlow,
-    monthlyCashFlow,
+    monthlyCashFlow: annualCashFlow / 12,
     grossYield,
     netYield,
     interestRate,
@@ -456,491 +320,190 @@ export function calculateNZLoan(
   };
 }
 
-// ============================================================
-// 07. MORTGAGE INTEREST-RATE STRESS ENGINE
-// ============================================================
+export const NZ_STRESS_RATES = NZ_UNDERWRITING.stressRates;
 
-export const NZ_STRESS_RATES =
-  NZ_UNDERWRITING.stressRates;
-
-/**
- * Recalculates repayments and rental coverage at each
- * supplied interest rate.
- *
- * Stress rates can be passed as either decimals
- * (0.072) or percentage values (7.2).
- */
 export function runNZMortgageStressTest(
   input: NZLoanInput,
   stressRates: readonly number[] = NZ_STRESS_RATES,
 ): NZMortgageStressResult {
-  const rates = [...stressRates]
+  const rates = [...new Set(stressRates
     .map(normaliseRate)
-    .filter((rate) => Number.isFinite(rate) && rate >= 0)
+    .filter((rate) => Number.isFinite(rate) && rate >= 0))]
     .sort((a, b) => a - b);
-
-  const uniqueRates = [...new Set(rates)];
-
-  const grossRent =
-    nonNegative(input.annualGrossRentalIncome);
-
-  const expenses =
-    nonNegative(input.annualOperatingExpenses);
-
-  const netOperatingIncome = grossRent - expenses;
-
-  const rows: NZStressRow[] = uniqueRates.map(
-    (interestRate) => {
-      const monthlyPayment = calculateMonthlyRepayment(
-        input.loanAmount,
-        interestRate,
-        input.loanTermYears,
-        input.loanType,
-      );
-
-      const annualDebtService = monthlyPayment * 12;
-
-      const annualCashFlow =
-        netOperatingIncome - annualDebtService;
-
-      const monthlyCashFlow = annualCashFlow / 12;
-
-      const dscr = annualDebtService > 0
-        ? netOperatingIncome / annualDebtService
-        : netOperatingIncome > 0
-          ? Number.POSITIVE_INFINITY
-          : 0;
-
-      let stressStatus: NZStressRow["stressStatus"];
-
-      if (dscr < 1 || annualCashFlow < 0) {
-        stressStatus = "critical";
-      } else if (
-        dscr < NZ_UNDERWRITING.dscr.preferred
-      ) {
-        stressStatus = "warning";
-      } else {
-        stressStatus = "pass";
-      }
-
-      return {
-        interestRate,
-        monthlyPayment,
-        annualDebtService,
-        annualCashFlow,
-        monthlyCashFlow,
-        dscr,
-        stressStatus,
-      };
-    },
-  );
-
-  const baseRate = normaliseRate(input.interestRate);
-
-  const worstRow = rows.length > 0
-    ? rows[rows.length - 1]
-    : undefined;
-
-  const lowestAnnualCashFlow = rows.length > 0
-    ? Math.min(...rows.map((row) => row.annualCashFlow))
-    : 0;
-
-  const lowestDSCR = rows.length > 0
-    ? Math.min(...rows.map((row) => row.dscr))
-    : 0;
-
+  const noi = nonNegative(input.annualGrossRentalIncome) - nonNegative(input.annualOperatingExpenses);
+  const rows: NZStressRow[] = rates.map((rate) => {
+    const monthlyPayment = calculateMonthlyRepayment(
+      input.loanAmount, rate, input.loanTermYears, input.loanType,
+    );
+    const annualDebtService = monthlyPayment * 12;
+    const annualCashFlow = noi - annualDebtService;
+    const dscr = annualDebtService > 0
+      ? safeDivide(noi, annualDebtService)
+      : noi > 0 ? Number.POSITIVE_INFINITY : 0;
+    const stressStatus: NZStressRow["stressStatus"] =
+      dscr < NZ_UNDERWRITING.dscr.minimum || annualCashFlow < 0
+        ? "critical"
+        : dscr < NZ_UNDERWRITING.dscr.preferred
+          ? "warning"
+          : "pass";
+    return {
+      interestRate: rate * 100,
+      monthlyPayment,
+      annualDebtService,
+      annualCashFlow,
+      monthlyCashFlow: annualCashFlow / 12,
+      dscr,
+      stressStatus,
+    };
+  });
+  const worst = rows[rows.length - 1];
   return {
     rows,
-    baseRate,
-    worstCaseRate: worstRow?.interestRate ?? baseRate,
-    lowestAnnualCashFlow,
-    lowestDSCR,
-    passed: rows.length > 0 &&
-      rows.every((row) => row.stressStatus === "pass"),
+    baseRate: normaliseRate(input.interestRate) * 100,
+    worstCaseRate: worst?.interestRate ?? normaliseRate(input.interestRate) * 100,
+    lowestAnnualCashFlow: rows.length ? Math.min(...rows.map((row) => row.annualCashFlow)) : 0,
+    lowestDSCR: rows.length ? Math.min(...rows.map((row) => row.dscr)) : 0,
+    passed: rows.length > 0 && rows.every((row) => row.stressStatus === "pass"),
   };
 }
 
-// ============================================================
-// 08. PROPERTY RISK SCREENING UTILITIES
-// ============================================================
-
-function getInputValue(
-  input: NZPropertyRiskInput,
-  keys: readonly string[],
-): string | number | boolean | undefined {
-  for (const key of keys) {
-    const value = input[key];
-
-    if (value !== undefined && value !== null && value !== "") {
-      return value;
-    }
-  }
-
-  return undefined;
-}
-
-function isRiskFlagged(
-  value: string | number | boolean | undefined,
-): boolean {
-  if (value === true) return true;
-  if (value === false || value === undefined) return false;
-
-  if (typeof value === "number") {
-    return value > 0;
-  }
-
-  const normalised = value.trim().toLowerCase();
-
-  return [
-    "yes",
-    "true",
-    "high",
-    "medium",
-    "moderate",
-    "elevated",
-    "present",
-    "identified",
-    "affected",
-    "at risk",
-    "risk",
-    "fail",
-    "failed",
-    "missing",
-    "non-compliant",
-    "noncompliant",
-  ].includes(normalised);
-}
-
-function isUnknown(
-  value: string | number | boolean | undefined,
-): boolean {
-  if (value === undefined) return true;
-  if (typeof value !== "string") return false;
-
-  return [
-    "unknown",
-    "not known",
-    "not checked",
-    "not assessed",
-    "unconfirmed",
-    "pending",
-    "not available",
-  ].includes(value.trim().toLowerCase());
-}
-
-function makeFinding(
+function addFinding(
+  findings: NZPropertyRiskFinding[],
   id: string,
   title: string,
   severity: NZRiskSeverity,
   description: string,
   recommendedAction: string,
-): NZPropertyRiskFinding {
-  return {
-    id,
-    title,
-    severity,
-    description,
-    recommendedAction,
-  };
+): void {
+  findings.push({ id, title, severity, description, recommendedAction });
 }
 
-// ============================================================
-// 09. PROPERTY RISK ASSESSMENT
-// ============================================================
-
-/**
- * Preliminary screening only.
- *
- * A positive flag means a potential issue has been identified.
- * An absent or unknown value is not treated as proof that a
- * property is hazard-free or compliant.
- */
-export function assessNZPropertyRisks(
-  input: NZPropertyRiskInput,
-): NZPropertyRiskResult {
+export function assessNZPropertyRisks(input: NZPropertyRiskInput): NZPropertyRiskResult {
   const findings: NZPropertyRiskFinding[] = [];
+  const evidenceChecks: Array<{ id: string; complete: boolean; title: string }> = [
+    { id: "lim", complete: input.hasCurrentLIM === true, title: "Current LIM" },
+    { id: "title", complete: input.hasCurrentRecordOfTitle === true, title: "Current record of title" },
+    { id: "plan", complete: input.hasDepositedPlan === true, title: "Deposited plan" },
+    { id: "flood", complete: input.floodMappingReviewed === true, title: "Flood mapping" },
+    { id: "liquefaction", complete: input.liquefactionAssessmentReviewed === true, title: "Liquefaction assessment" },
+    { id: "consents", complete: input.consentHistoryReviewed === true, title: "Consent history" },
+    { id: "ccc", complete: input.cccDocumentationReviewed === true, title: "CCC documentation" },
+    { id: "seismic", complete: input.seismicAssessmentAvailable === true, title: "Seismic assessment" },
+    { id: "insurance", complete: input.insuranceConfirmed === true, title: "Insurance confirmation" },
+    { id: "drainage", complete: input.drainageInformationReviewed === true, title: "Drainage information" },
+    { id: "healthy-homes", complete: input.healthyHomesAssessmentAvailable === true, title: "Healthy Homes evidence" },
+    { id: "flat-plan", complete: input.tenure !== "cross-lease" || input.hasMatchingFlatPlan === true, title: "Cross-lease flat plan" },
+  ];
+
+  for (const check of evidenceChecks) {
+    if (!check.complete) {
+      addFinding(
+        findings,
+        `evidence-${check.id}`,
+        `${check.title} not verified`,
+        "info",
+        `No completed evidence check has been recorded for ${check.title.toLowerCase()}. This is an information gap, not proof of a defect.`,
+        `Obtain and review the relevant ${check.title.toLowerCase()} evidence before relying on the assessment.`,
+      );
+    }
+  }
 
   const hazardChecks: Array<{
     id: string;
     title: string;
-    keys: readonly string[];
+    flagged: boolean;
+    severity: NZRiskSeverity;
     description: string;
     action: string;
-    severity: NZRiskSeverity;
   }> = [
-    {
-      id: "flood",
-      title: "Flood hazard",
-      keys: ["floodRisk", "floodZone", "floodHazard"],
-      description:
-        "Flood exposure may affect insurability, property value, access, and future resilience.",
-      action:
-        "Review the council LIM, flood modelling, floor levels, insurance terms, and any relevant engineering advice.",
-      severity: "high",
-    },
-    {
-      id: "erosion",
-      title: "Erosion hazard",
-      keys: ["erosionRisk", "erosion"],
-      description:
-        "Potential erosion exposure may affect land stability, site use, and future development.",
-      action:
-        "Obtain relevant council hazard information and specialist geotechnical advice where appropriate.",
-      severity: "high",
-    },
-    {
-      id: "landslide",
-      title: "Landslide hazard",
-      keys: ["landslideRisk", "landslide"],
-      description:
-        "Potential slope instability may affect the site, structures, access, or neighbouring land.",
-      action:
-        "Review available hazard records and seek a suitably qualified geotechnical assessment.",
-      severity: "high",
-    },
-    {
-      id: "coastal",
-      title: "Coastal inundation and sea-level rise",
-      keys: [
-        "coastalInundationRisk",
-        "coastalInundation",
-        "seaLevelRiseRisk",
-      ],
-      description:
-        "Coastal exposure may affect long-term property resilience, insurance, and land use.",
-      action:
-        "Review council coastal hazard mapping and obtain current insurance and planning information.",
-      severity: "high",
-    },
-    {
-      id: "liquefaction",
-      title: "Liquefaction hazard",
-      keys: ["liquefactionRisk", "liquefaction"],
-      description:
-        "Potential liquefaction susceptibility may affect ground performance during an earthquake.",
-      action:
-        "Review available geotechnical information and obtain engineering advice where warranted.",
-      severity: "high",
-    },
-    {
-      id: "earthquake",
-      title: "Earthquake-related exposure",
-      keys: ["earthquakeRisk", "earthquakeProne"],
-      description:
-        "Earthquake-related exposure requires review of the building, site, and available council records.",
-      action:
-        "Review the LIM, building file, relevant engineering reports, and insurance conditions.",
-      severity: "moderate",
-    },
+    { id: "flood", title: "Flood hazard identified", flagged: input.floodOverlayConfirmed === true, severity: "high", description: "The supplied information marks a flood hazard for further review.", action: "Review the current council LIM, flood modelling, floor levels, insurance terms and relevant technical advice." },
+    { id: "liquefaction", title: "Liquefaction hazard identified", flagged: input.liquefactionOverlayConfirmed === true, severity: "high", description: "The supplied information marks potential liquefaction exposure.", action: "Review council and geotechnical information and obtain suitable engineering advice." },
+    { id: "coastal", title: "Coastal hazard identified", flagged: input.coastalHazardConfirmed === true, severity: "high", description: "The supplied information marks potential coastal inundation exposure.", action: "Review council coastal mapping, planning information and current insurance terms." },
+    { id: "slope", title: "Slope hazard identified", flagged: input.slopeHazardConfirmed === true, severity: "high", description: "The supplied information marks a potential slope instability issue.", action: "Review council records and obtain geotechnical advice where appropriate." },
   ];
 
-  for (const check of hazardChecks) {
-    const value = getInputValue(input, check.keys);
-
-    if (isRiskFlagged(value)) {
-      findings.push(
-        makeFinding(
-          check.id,
-          check.title,
-          check.severity,
-          check.description,
-          check.action,
-        ),
-      );
-    } else if (isUnknown(value)) {
-      findings.push(
-        makeFinding(
-          `${check.id}-unverified`,
-          `${check.title} not verified`,
-          "info",
-          `No confirmed result has been supplied for ${check.title.toLowerCase()}. This is an evidence gap, not a finding that the hazard is absent.`,
-          "Check the council LIM and relevant hazard mapping before relying on the property assessment.",
-        ),
-      );
+  for (const hazard of hazardChecks) {
+    if (hazard.flagged) {
+      addFinding(findings, hazard.id, hazard.title, hazard.severity, hazard.description, hazard.action);
     }
   }
 
-  // Unconsented work and CCC evidence.
-  const unconsentedWork = getInputValue(
-    input,
-    ["unconsentedWork"],
-  );
-
-  const missingCCC = getInputValue(
-    input,
-    ["missingCCC", "cccStatus"],
-  );
-
-  if (isRiskFlagged(unconsentedWork)) {
-    findings.push(
-      makeFinding(
-        "unconsented-work",
-        "Potential unconsented building work",
-        "critical",
-        "The supplied information indicates that building work may not have the required consent or approval documentation.",
-        "Obtain the council property file and have a New Zealand building professional or solicitor review the position before proceeding.",
-      ),
-    );
+  if (input.unconsentedWorksIdentified === true) {
+    addFinding(findings, "unconsented-works", "Potential unconsented building work", "critical",
+      "The supplied information indicates possible building work without the required consent or approval records.",
+      "Obtain the complete council property file and have a qualified NZ building professional and solicitor assess the issue.");
+  }
+  if (input.missingCodeComplianceCertificate === true) {
+    addFinding(findings, "ccc-gap", "Missing or unverified CCC", "high",
+      "The supplied information indicates that a relevant Code Compliance Certificate may be missing or unresolved.",
+      "Check the building consent authority records and obtain legal advice about the implications before proceeding.");
+  }
+  if (input.insuranceConcerns === true) {
+    addFinding(findings, "insurance-concern", "Insurance concern identified", "high",
+      "Insurance availability, terms, exclusions or excesses require further investigation.",
+      "Obtain written insurance terms for the property and review exclusions, excesses and special conditions.");
+  }
+  if (input.missingDrainageInformation === true) {
+    addFinding(findings, "drainage-gap", "Drainage information incomplete", "info",
+      "Drainage and service information has not been marked as reviewed.",
+      "Review available council drainage and service records and arrange specialist checks if needed.");
+  }
+  if (input.healthyHomesAssessmentAvailable === true && input.healthyHomesCompliant === false) {
+    addFinding(findings, "healthy-homes-noncompliance", "Healthy Homes issue recorded", "high",
+      "The supplied assessment records a Healthy Homes compliance concern.",
+      "Review the assessment and supporting evidence and obtain appropriate property-management or legal advice.");
   }
 
-  if (isRiskFlagged(missingCCC)) {
-    findings.push(
-      makeFinding(
-        "ccc-evidence",
-        "Code Compliance Certificate requires review",
-        "high",
-        "The supplied information indicates that CCC documentation may be missing, incomplete, or unresolved.",
-        "Check the building consent records with the relevant building consent authority and obtain legal advice on any outstanding issue.",
-      ),
-    );
-  }
-
-  // Healthy Homes: evidence availability is not the same as
-  // proof of compliance.
-  if (input.healthyHomesAssessmentAvailable === false) {
-    findings.push(
-      makeFinding(
-        "healthy-homes-evidence",
-        "Healthy Homes evidence unavailable",
-        "moderate",
-        "A Healthy Homes assessment has not been recorded as available.",
-        "Obtain the relevant assessment and supporting evidence. Do not assume compliance from the absence of a recorded issue.",
-      ),
-    );
-  } else if (input.healthyHomesCompliant === false) {
-    findings.push(
-      makeFinding(
-        "healthy-homes-compliance",
-        "Healthy Homes compliance not confirmed",
-        "high",
-        "The supplied information does not confirm Healthy Homes compliance.",
-        "Review the applicable requirements and obtain suitable evidence from the landlord or property manager.",
-      ),
-    );
-  }
-
-  // Seismic NBS screening.
-  if (
-    typeof input.seismicNbsPercent === "number" &&
-    Number.isFinite(input.seismicNbsPercent)
-  ) {
+  if (typeof input.seismicNbsPercent === "number" && Number.isFinite(input.seismicNbsPercent)) {
     const nbs = clamp(input.seismicNbsPercent, 0, 200);
-
     if (nbs < 34) {
-      findings.push(
-        makeFinding(
-          "seismic-nbs-low",
-          "Low seismic rating recorded",
-          "critical",
-          `The supplied seismic assessment records ${nbs}% of new building standard.`,
-          "Obtain and review the full engineering assessment, council records, insurance terms, and specialist legal advice.",
-        ),
-      );
+      addFinding(findings, "seismic-under-34", "Seismic rating below 34% NBS", "critical",
+        `The supplied engineering input records ${nbs}% of new building standard.`,
+        "Obtain and review the full engineering report, council records, insurance terms and specialist legal advice.");
     } else if (nbs < 67) {
-      findings.push(
-        makeFinding(
-          "seismic-nbs-moderate",
-          "Seismic rating requires review",
-          "high",
-          `The supplied seismic assessment records ${nbs}% of new building standard.`,
-          "Review the full engineering report and confirm any applicable legal, insurance, and building implications.",
-        ),
-      );
+      addFinding(findings, "seismic-under-67", "Seismic rating below 67% NBS", "high",
+        `The supplied engineering input records ${nbs}% of new building standard.`,
+        "Review the full engineering report and confirm relevant legal, insurance and building implications.");
     }
   }
 
-  // Tenure is a legal and title due-diligence item.
-  if (
-    input.tenure === "leasehold" ||
-    input.tenure === "cross-lease" ||
-    input.tenure === "unit-title"
-  ) {
-    const tenureDescription: Record<
-      "leasehold" | "cross-lease" | "unit-title",
-      string
-    > = {
-      leasehold:
-        "Leasehold ownership may involve ground rent, lease terms, review dates, and other obligations.",
-      "cross-lease":
-        "Cross-lease ownership requires review of the lease, flats plan, and any alterations affecting the title arrangement.",
-      "unit-title":
-        "Unit-title ownership involves body corporate rules, levies, meeting records, and unit plan considerations.",
-    };
-
-    findings.push(
-      makeFinding(
-        "title-tenure",
-        `${input.tenure} title review`,
-        "moderate",
-        tenureDescription[input.tenure],
-        "Have a New Zealand property solicitor review the record of title and all relevant title, lease, or body corporate documents.",
-      ),
-    );
-  } else if (
-    input.tenure === undefined ||
-    input.tenure === "unknown"
-  ) {
-    findings.push(
-      makeFinding(
-        "title-tenure-unverified",
-        "Title tenure not confirmed",
-        "info",
-        "The title tenure has not been confirmed in the supplied assessment.",
-        "Obtain and review the current record of title before proceeding.",
-      ),
-    );
+  if (input.tenure === "cross-lease" && input.hasMatchingFlatPlan === false) {
+    addFinding(findings, "flat-plan-mismatch", "Cross-lease flat plan requires review", "high",
+      "The flat plan has not been confirmed as matching the property improvements.",
+      "Have a NZ property solicitor and survey professional review the registered flat plan and any alterations.");
+  } else if (input.tenure === "leasehold" || input.tenure === "unit-title") {
+    addFinding(findings, "special-title", `${input.tenure} title review required`, "moderate",
+      `${input.tenure} ownership has additional legal and documentation considerations.`,
+      "Have a NZ property solicitor review the title, lease or body-corporate documents and associated obligations.");
   }
 
-  // Score only substantive risks. Information gaps are shown
-  // in the findings but are not automatically scored as hazards.
-  const scoreWeights: Record<NZRiskSeverity, number> = {
-    critical: 30,
-    high: 18,
-    moderate: 9,
-    low: 4,
-    info: 0,
+  const weights: Record<NZRiskSeverity, number> = {
+    critical: 30, high: 18, moderate: 9, low: 4, info: 0,
   };
-
-  const rawScore = findings.reduce(
-    (total, finding) => total + scoreWeights[finding.severity],
-    0,
-  );
-
-  const riskScore = clamp(Math.round(rawScore), 0, 100);
-
-  const criticalCount = findings.filter(
-    (finding) => finding.severity === "critical",
-  ).length;
-
-  const highCount = findings.filter(
-    (finding) => finding.severity === "high",
-  ).length;
-
-  let riskBand: NZRiskBand;
-
-  if (
-    criticalCount > 0 ||
-    riskScore >= NZ_UNDERWRITING.risk.criticalScore
-  ) {
-    riskBand = "critical";
-  } else if (
-    highCount > 0 ||
-    riskScore >= NZ_UNDERWRITING.risk.highScore
-  ) {
-    riskBand = "high";
-  } else if (
-    riskScore >= NZ_UNDERWRITING.risk.moderateScore
-  ) {
-    riskBand = "moderate";
-  } else {
-    riskBand = "low";
-  }
+  const riskScore = clamp(Math.round(findings.reduce((total, finding) => total + weights[finding.severity], 0)), 0, 100);
+  const criticalCount = findings.filter((finding) => finding.severity === "critical").length;
+  const highCount = findings.filter((finding) => finding.severity === "high").length;
+  const riskBand: NZRiskBand = criticalCount > 0 || riskScore >= NZ_UNDERWRITING.risk.criticalScore
+    ? "critical"
+    : highCount > 0 || riskScore >= NZ_UNDERWRITING.risk.highScore
+      ? "high"
+      : riskScore >= NZ_UNDERWRITING.risk.moderateScore
+        ? "moderate"
+        : "low";
+  const evidenceGapCount = evidenceChecks.filter((check) => !check.complete).length;
+  const evidenceCompletenessPct = Math.round(((evidenceChecks.length - evidenceGapCount) / evidenceChecks.length) * 100);
+  const evidenceStatus: NZPropertyRiskResult["evidenceStatus"] = evidenceGapCount === 0
+    ? "complete"
+    : evidenceCompletenessPct >= 60 ? "partial" : "insufficient";
 
   return {
     riskBand,
     riskScore,
     criticalCount,
     highCount,
+    evidenceCompletenessPct,
+    evidenceGapCount,
+    evidenceStatus,
     findings,
   };
 }
